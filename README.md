@@ -8,6 +8,7 @@ Claude Code:
 | ---------------------- | ------------------------------------------------------------------- |
 | `.claude/settings.json` | Declara o marketplace `my-skills` e habilita o plugin `workflow`.   |
 | `CLAUDE.md`            | Template genérico de instruções, com placeholders a preencher.      |
+| `docs/standards/`      | Padrões de código agnósticos (geral, backend, frontend, REST, banco). |
 
 ## Este repositório não é autossuficiente
 
@@ -29,6 +30,7 @@ cd <Produto> && rm -rf .git && git init -b main
 git clone https://github.com/thalleslima8/ai-starter-kit.git /tmp/ai-base
 cp -r /tmp/ai-base/.claude ./.claude
 cp /tmp/ai-base/CLAUDE.md ./CLAUDE.md
+mkdir -p docs && cp -r /tmp/ai-base/docs/standards ./docs/standards
 # preencher os placeholders do CLAUDE.md (camadas e identidade vêm do
 # CLAUDE.md do limaj-framework; Segurança e Migrations são do produto —
 # ver comentário dentro do arquivo) e seguir o rename Template→Produto
