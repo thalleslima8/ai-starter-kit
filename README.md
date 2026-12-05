@@ -91,3 +91,9 @@ aqui**. Eles ficam em
 este ou a qualquer projeto apenas via `/plugin install`. Não adicione arquivos
 de command, agent ou skill a este repositório — a mudança deve ser feita no
 `my-skills`.
+
+## Portable v2 onboarding (draft)
+
+For optional Claude Code and GitHub Copilot profiles derived from my-skills,
+see the [portable onboarding guide](docs/ai-dev-v2.md). The legacy setup above
+continues to work without modification.
