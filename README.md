@@ -44,7 +44,7 @@ cp /tmp/ai-base/docs/ai-dev-v2.md ./docs/ai-dev-v2.md
 ```bash
 git clone https://github.com/thalleslima8/ai-starter-kit.git <Produto>
 cd <Produto> && rm -rf .git && git init -b main
-rm -rf docs/epics tests CHANGELOG.md   # histórico do kit, não do produto
+rm -rf docs/epics tests CHANGELOG.md .github/workflows/template-checks.yml   # histórico, testes e CI do kit, não do produto
 # preencher AGENTS.md do zero para a stack real
 # substituir este README.md pelo README do projeto
 ```

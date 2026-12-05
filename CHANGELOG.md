@@ -15,6 +15,7 @@ publica versões, então as entradas antigas são agrupadas por data.
 - Epic `docs/epics/in-progress/portable-v2-adoption.md` with audit, plan and
   decisions.
 - Template checks in `tests/`, run by CI on Linux and Windows.
+- Synthetic project fixtures for migration acceptance.
 
 ### Changed
 
@@ -29,6 +30,8 @@ publica versões, então as entradas antigas são agrupadas por data.
 ### Fixed
 
 - The limaj copy method now copies the v2 guide that `AGENTS.md` links to.
+- New projects in other stacks no longer keep the kit CI, which fails without
+  the kit tests.
 
 ## 2026-10-02
 

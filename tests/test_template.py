@@ -6,8 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import migration_fixtures as fixtures
+
 ROOT = Path(__file__).resolve().parents[1]
-BASELINE = "50f7ce8"  # last revision with the instructions inside CLAUDE.md
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 KIT_COPY = re.compile(r"/tmp/ai-base/([^\s]+)")
 # Baseline lines replaced by the strict MUST policy (DA-003, DA-004).
@@ -65,8 +66,7 @@ class TemplateTest(unittest.TestCase):
         self.assertIn("@AGENTS.md", lines)
 
     def test_baseline_instructions_are_preserved(self):
-        baseline = subprocess.check_output(
-            ["git", "show", f"{BASELINE}:CLAUDE.md"], cwd=ROOT, encoding="utf-8")
+        baseline = fixtures.baseline_claude()
         body = baseline[baseline.index("## Propósito do projeto"):]
         agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8").splitlines()
         self.assertEqual([line for line in body.splitlines()
@@ -105,6 +105,67 @@ class TemplateTest(unittest.TestCase):
                         "## Stack e camadas específicas do projeto"):
             self.assertIn(heading, agents)
             self.assertNotIn(heading, claude)
+
+    def test_new_project_without_kit_files_has_no_kit_ci_or_broken_link(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        block = readme.split("### Projeto novo em outra stack")[1].split("```")[1]
+        line = next(line for line in block.splitlines() if line.startswith("rm -rf docs"))
+        removed = line.split("#")[0].split()[2:]
+        tracked = subprocess.check_output(["git", "ls-files"], cwd=ROOT, encoding="utf-8")
+        with tempfile.TemporaryDirectory() as temp:
+            project = Path(temp)
+            for name in tracked.splitlines():
+                if name == "README.md" or any(
+                        name == item or name.startswith(item + "/") for item in removed):
+                    continue  # README.md is replaced by the project's own
+                target = project / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(ROOT / name, target)
+            self.assertEqual(list(project.glob(".github/workflows/*")), [])
+            self.assertEqual(broken_links(project), [])
+
+    def test_template_ships_no_unpublished_framework_contract(self):
+        tracked = subprocess.check_output(["git", "ls-files"], cwd=ROOT, encoding="utf-8")
+        self.assertEqual([name for name in tracked.splitlines() if ".ai-dev/" in name], [])
+
+
+class MigrationFixtureTest(unittest.TestCase):
+    def test_layouts_have_the_expected_instruction_files(self):
+        expected = {
+            "old": (True, False, False), "new": (True, True, True),
+            "agents-only": (False, True, False), "no-import": (True, True, False),
+            "missing-agents": (True, False, True),
+        }
+        self.assertEqual(sorted(expected), sorted(fixtures.SUPPORTED + fixtures.CONFLICTS))
+        for layout, shape in expected.items():
+            with self.subTest(layout=layout), tempfile.TemporaryDirectory() as temp:
+                fixtures.build(layout, temp)
+                claude = Path(temp, "CLAUDE.md")
+                lines = claude.read_text(encoding="utf-8").splitlines() if claude.exists() else []
+                self.assertEqual(
+                    (claude.exists(), Path(temp, "AGENTS.md").exists(), "@AGENTS.md" in lines),
+                    shape)
+                self.assertTrue(set(fixtures.USER_FILES) <= set(fixtures.snapshot(temp)))
+
+    def test_changes_reports_every_kind_of_write(self):
+        with tempfile.TemporaryDirectory() as temp:
+            fixtures.build("old", temp)
+            before = fixtures.snapshot(temp)
+            self.assertEqual(fixtures.changes(before, temp),
+                             {"added": [], "removed": [], "modified": []})
+            Path(temp, "extra.txt").write_text("x", encoding="utf-8")
+            Path(temp, "README.md").write_text("x", encoding="utf-8")
+            Path(temp, ".flow/state.json").unlink()
+            self.assertEqual(fixtures.changes(before, temp), {
+                "added": ["extra.txt"], "removed": [".flow/state.json"],
+                "modified": ["README.md"]})
+
+    def test_build_refuses_a_non_empty_destination(self):
+        with tempfile.TemporaryDirectory() as temp:
+            Path(temp, "user.txt").write_text("x", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                fixtures.build("new", temp)
+            self.assertEqual(list(fixtures.snapshot(temp)), ["user.txt"])
 
 
 if __name__ == "__main__":

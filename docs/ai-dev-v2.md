@@ -9,6 +9,9 @@ assets from a pinned, separately reviewed checkout.
 
 1. Create your project from this template, or add this repository's
    `AGENTS.md` and `docs/standards/` to an existing application starter.
+   Remove the kit-only files from a project created from this template:
+   `docs/epics/`, `tests/`, `.github/workflows/template-checks.yml` and
+   `CHANGELOG.md`.
 2. Replace the placeholders in `AGENTS.md`. Keep `CLAUDE.md` as the thin
    Claude Code layer that imports it with `@AGENTS.md`.
 3. Check out the intended my-skills revision, then run:
