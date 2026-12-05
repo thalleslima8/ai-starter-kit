@@ -7,7 +7,8 @@ Claude Code:
 | Arquivo                | Função                                                              |
 | ---------------------- | ------------------------------------------------------------------- |
 | `.claude/settings.json` | Declara o marketplace `my-skills` e habilita o plugin `workflow`.   |
-| `CLAUDE.md`            | Template genérico de instruções, com placeholders a preencher.      |
+| `AGENTS.md`            | Instruções canônicas do projeto, com placeholders a preencher.      |
+| `CLAUDE.md`            | Integração do Claude Code: importa o `AGENTS.md`.                   |
 | `docs/standards/`      | Padrões de código agnósticos (geral, backend, frontend, REST, banco). |
 
 ## Este repositório não é autossuficiente
@@ -29,9 +30,9 @@ cd <Produto> && rm -rf .git && git init -b main
 
 git clone https://github.com/thalleslima8/ai-starter-kit.git /tmp/ai-base
 cp -r /tmp/ai-base/.claude ./.claude
-cp /tmp/ai-base/CLAUDE.md ./CLAUDE.md
+cp /tmp/ai-base/AGENTS.md /tmp/ai-base/CLAUDE.md ./
 mkdir -p docs && cp -r /tmp/ai-base/docs/standards ./docs/standards
-# preencher os placeholders do CLAUDE.md (camadas e identidade vêm do
+# preencher os placeholders do AGENTS.md (camadas e identidade vêm do
 # CLAUDE.md do limaj-framework; Segurança e Migrations são do produto —
 # ver comentário dentro do arquivo) e seguir o rename Template→Produto
 # documentado no README do limaj-framework
@@ -42,7 +43,8 @@ mkdir -p docs && cp -r /tmp/ai-base/docs/standards ./docs/standards
 ```bash
 git clone https://github.com/thalleslima8/ai-starter-kit.git <Produto>
 cd <Produto> && rm -rf .git && git init -b main
-# preencher CLAUDE.md do zero para a stack real
+rm -rf docs/epics CHANGELOG.md   # histórico do kit, não do produto
+# preencher AGENTS.md do zero para a stack real
 # substituir este README.md pelo README do projeto
 ```
 
@@ -96,4 +98,9 @@ de command, agent ou skill a este repositório — a mudança deve ser feita no
 
 For optional Claude Code and GitHub Copilot profiles derived from my-skills,
 see the [portable onboarding guide](docs/ai-dev-v2.md). The legacy setup above
-continues to work without modification.
+keeps working. If the project already has its own `CLAUDE.md`, do not overwrite
+it with the commands above: see the onboarding guide.
+
+Limitations: v2 profiles are read-only, Claude Code is the only harness in
+scope for native validation, and GitHub Copilot is **DEFERRED — NOT
+VALIDATED**. Changes are listed in the [changelog](CHANGELOG.md).

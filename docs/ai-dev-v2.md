@@ -9,9 +9,8 @@ assets from a pinned, separately reviewed checkout.
 
 1. Create your project from this template, or add this repository's
    `AGENTS.md` and `docs/standards/` to an existing application starter.
-2. Replace the project setup placeholders in `AGENTS.md`. If you use Claude
-   Code and keep the template's legacy `CLAUDE.md`, keep it for compatibility
-   or add `@AGENTS.md` to your own copy after reviewing both files for overlap.
+2. Replace the placeholders in `AGENTS.md`. Keep `CLAUDE.md` as the thin
+   Claude Code layer that imports it with `@AGENTS.md`.
 3. Check out the intended my-skills revision, then run:
 
    ```sh
@@ -33,6 +32,32 @@ assets from a pinned, separately reviewed checkout.
    inspect the Git diff and exercise one disposable project task before adoption.
 4. If needed, run `ai-dev rollback --root . --dry-run`, then run again without
    the flag. Rollback preserves local user guidance and refuses edited managed files.
+
+A project with its own `CLAUDE.md` keeps it. `ai-dev` does not edit
+`CLAUDE.md` or `AGENTS.md`. To make `AGENTS.md` canonical, move generic
+instructions into it, prove that no instruction was lost, get maintainer
+approval, then leave `@AGENTS.md` and Claude-only content in `CLAUDE.md`.
+
+## Native validation checklist (Claude Code only)
+
+GitHub Copilot native validation is **DEFERRED — NOT VALIDATED**. The adapter
+can still be generated, but no native compatibility is claimed and no Copilot
+subscription is required.
+
+Run in disposable copies with synthetic data. Record the starter and my-skills
+revisions, the Claude Code version, and pass, fail or skipped for each item.
+Missing evidence is never a pass.
+
+- [ ] New project: `init --adapter claude-code` and `check` report 20 managed
+  files; `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json` are unchanged.
+- [ ] Claude Code loads the instructions imported from `AGENTS.md`.
+- [ ] Claude Code discovers eight v2 profiles and twelve v2 skills.
+- [ ] Each v2 profile gets only read-only tools.
+- [ ] Legacy copy: `migrate --dry-run` changes nothing.
+- [ ] Legacy copy: `migrate`, `check` and `rollback` keep user files and
+  `.flow/` state.
+- [ ] Fresh Git checkout of an initialized project passes `check`.
+- [ ] Explicit upgrade and rollback keep user files.
 
 ## Operational boundary
 
