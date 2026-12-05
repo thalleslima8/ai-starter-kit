@@ -14,7 +14,7 @@ publica versões, então as entradas antigas são agrupadas por data.
 - v2 onboarding section in `README.md`, and this changelog.
 - Epic `docs/epics/in-progress/portable-v2-adoption.md` with audit, plan and
   decisions.
-- Template checks in `tests/`.
+- Template checks in `tests/`, run by CI on Linux and Windows.
 
 ### Changed
 

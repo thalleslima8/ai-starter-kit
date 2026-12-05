@@ -21,6 +21,12 @@ This file is kit history. Remove it from projects created from the kit.
   [integration response](https://github.com/thalleslima8/ai-starter-kit/pull/1#issuecomment-7440141093),
   Q2 to Q5.
 
+- **DA-004** The strict MUST wording replaces the weaker wording in `AGENTS.md`
+  (intro, rules 2 and 4) and in `docs/standards/README.md`. Starter CI runs the
+  template checks. `migrate-legacy-claude` follows proposal A, owned by
+  my-skills. Authority:
+  [integration response](https://github.com/thalleslima8/ai-starter-kit/pull/1#issuecomment-7440943714).
+
 ## Audit
 
 Ownership classes:
@@ -47,13 +53,17 @@ earlier epics or `.flow/` state. Projects that have them keep them.
 | Project standards: human approval and `DA-###` for MUST | "MUST exceptions" (stricter) |
 | Acceptance criteria, disposable data, language, merge bullets | "Delivery and safety" (language updated by DA-003) |
 
-Open semantic conflicts, reported and not changed:
+## MUST policy mapping (DA-004)
 
-- "Convenções de código" (intro, rules 2 and 4) accepts a user instruction or
-  confirmation. "MUST exceptions" prevails; the original wording stays.
-- `docs/standards/README.md` says a recorded decision permits a MUST deviation
-  and ranks `DA-###` above project conventions. A record alone no longer
-  authorizes. Runtime enforcement belongs to my-skills.
+| Before | After |
+|---|---|
+| Intro: only an explicit user instruction | Only an exception that meets "MUST exceptions" |
+| Rule 2: explicit user authorization | Approved exception; the list of invalid reasons is unchanged |
+| Rule 4: proceed with confirmation | DEVE: verified approval, authority, scope, justification. DEVERIA: confirmation. `DA-###` unchanged |
+| Standards README: a recorded decision permits deviation | An approved exception; a record or agent consensus alone does not |
+| `DA-004` example | Adds approver and scope |
+
+Rule 3 (DEVERIA) is unchanged. Runtime enforcement belongs to my-skills.
 
 ## v1 plugin compatibility (my-skills `ecfa286`, `plugins/` equals `b6f85c1`)
 
@@ -62,14 +72,29 @@ Open semantic conflicts, reported and not changed:
   see only the import line and must follow it.
 - **Incompatible:** `migrate-legacy-claude` downloads only the kit `CLAUDE.md`
   as a template and writes under its former headings. That file is now thin.
-- Proposal A (recommended): in my-skills, fetch `AGENTS.md` and `CLAUDE.md` and
-  write extracted rules into `AGENTS.md`. Proposal B: restore the headings in
-  `CLAUDE.md` and revert DA-002, which duplicates content. Do not merge before
-  one is applied.
+- Decision: proposal A. my-skills owns the fix; this repository only provides
+  template fixtures and acceptance requirements. Do not merge until a pinned
+  corrected framework passes them.
+
+Template fixtures: old layout is `CLAUDE.md` at `50f7ce8`; new layout is
+`AGENTS.md` and `CLAUDE.md` of this branch. Acceptance:
+
+1. Resolve the layout explicitly and fetch both files from one revision.
+2. Old layout: keep today's behavior, writing into `CLAUDE.md`.
+3. New layout: write generic rules under the `AGENTS.md` headings "Convenções de
+   código", "Task management", "Convenções de commit" and "Stack e camadas
+   específicas do projeto" (with "Testes" and QA subsections); keep `CLAUDE.md`
+   thin with `@AGENTS.md`.
+4. Existing project with its own `CLAUDE.md`: preserve it; add no duplicates.
+5. Fail without changes on a missing or conflicting file.
+6. A second run changes nothing.
+7. Check that `qa.md` and other readers of `CLAUDE.md` find the QA values.
 
 ## E16 integration plan
 
-Status: proposal. E15 contracts are not published in this repository.
+Status: proposal. E15 contracts are a
+[published proposal](https://github.com/thalleslima8/ai-starter-kit/pull/1#issuecomment-7440517746)
+(my-skills `81e4a30`), not approved. Do not ship its files or schemas.
 
 | Step | Work in this repository | Depends on | Accept when | Regression |
 |---|---|---|---|---|
@@ -82,11 +107,25 @@ Status: proposal. E15 contracts are not published in this repository.
 Open decisions: step 3 distribution of generated files; v1 compatibility
 proposal A or B.
 
-## Proposed CI (not enabled)
+## E15 acceptance fixtures (plan only)
 
-Run `python -m unittest discover -s tests -v` on pull requests, on Linux and
-Windows, with full history (`fetch-depth: 0`) for the preservation check. This
-is starter CI; framework CI does not cover this repository.
+| Fixture | Expected after E15 is implemented |
+|---|---|
+| New project from this template | Config and lock are committed; no manual agent setup |
+| Two projects on different versions | One CLI serves both |
+| Project with a `2.0.0-dev` manifest | `upgrade` asks for the source version, previews, and rolls back |
+| Fresh offline checkout with cached version | `check` passes |
+| Tag moved after lock | The mismatch is an error |
+| Legacy project with `.flow/` | User files and `.flow/` stay unchanged |
+
+Waiting on the maintainer: Git and network access, CLI packaging, first trust.
+
+## Starter CI
+
+`.github/workflows/template-checks.yml` runs
+`python -m unittest discover -s tests -v` on pull requests, on Linux and
+Windows, with read-only permissions, full history and no secrets or model
+calls. It does not replace native tests.
 
 ## Pending work
 

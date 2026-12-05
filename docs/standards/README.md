@@ -17,7 +17,7 @@ linter e biblioteca é de cada projeto e fica registrada no `AGENTS.md` dele.
 
 Cada regra tem um **ID estável** (`GEN-001`, `API-014`, ...) e um nível:
 
-- **DEVE** — obrigatória. Descumprir exige uma decisão registrada (ver abaixo).
+- **DEVE** — obrigatória. Descumprir exige uma exceção aprovada (ver abaixo).
 - **DEVERIA** — padrão esperado. Desviar é aceitável com motivo claro no PR.
 - **PODE** — recomendação; use quando fizer sentido.
 
@@ -33,13 +33,17 @@ silêncio.
 4. Estes padrões.
 5. Convenções idiomáticas da linguagem/framework.
 
-Uma exceção a uma regra **DEVE** é registrada como `DA-###` no épico
-correspondente, citando o ID da regra e a justificativa. Ex.:
+Uma exceção a uma regra **DEVE** exige aprovação humana explícita e verificada,
+de quem tem autoridade, com escopo definido e justificativa. Ela é registrada
+como `DA-###` no épico correspondente, citando o ID da regra e a justificativa.
+O registro `DA-###` ou o consenso entre agentes, sozinho, não autoriza o desvio.
+Ex.:
 
 ```
 DA-004 — Exceção a API-060 (coleção paginada) em `GET /countries`:
 lista fixa de ~250 itens, cacheada e sempre consumida inteira pelo
 frontend; paginar só adicionaria requisições.
+Aprovada por <pessoa com autoridade>; escopo: somente este endpoint.
 ```
 
 ## Uso em revisão de código

@@ -25,10 +25,9 @@ and validation in an isolated environment.
 
 ## MUST exceptions
 
-This policy also applies to DEVE rules and prevails over less strict wording
-below or in `docs/standards/`. An exception to a MUST rule needs all of:
+This policy also applies to DEVE rules. An exception to a MUST rule needs all of:
 
-1. explicit, verified human approval;
+1. explicit, verified human approval by a person with authority;
 2. an authorized scope;
 3. a justification;
 4. a `DA-###` record that cites the rule ID, for traceability.
@@ -39,8 +38,8 @@ A `DA-###` record or agent consensus alone is not authorization.
 
 > **REGRA OBRIGATÓRIA:** todo código escrito, alterado ou revisado neste
 > projeto **DEVE** respeitar os padrões de [`docs/standards/`](docs/standards/README.md).
-> A **única** exceção é uma instrução **explícita do usuário** para desviar de
-> uma regra.
+> A **única** exceção é a que cumpre a política de
+> ["MUST exceptions"](#must-exceptions).
 
 Arquivos de padrões:
 
@@ -54,14 +53,17 @@ Como aplicar:
 
 1. **Antes de escrever código**, leia `general.md` e o arquivo de cada área que
    a mudança toca.
-2. **Regras DEVE são inegociáveis** sem autorização explícita do usuário.
+2. **Regras DEVE são inegociáveis** sem uma exceção aprovada conforme
+   "MUST exceptions".
    Nenhum destes motivos autoriza desvio: o usuário não ter mencionado a
    regra, prazo, código existente que já viola o padrão, exemplo de
    documentação ou de biblioteca, ou "ficar mais simples".
 3. **Regras DEVERIA são o padrão.** Desvie só com motivo concreto e diga ao
    usuário qual regra foi desviada e por quê.
 4. **Se o pedido do usuário conflitar com uma regra**, não desvie em silêncio:
-   aponte o ID da regra (ex.: `API-030`) e o impacto, e só prossiga com
+   aponte o ID da regra (ex.: `API-030`) e o impacto. Para uma regra DEVE, só
+   prossiga com aprovação humana explícita e verificada, de quem tem autoridade,
+   com escopo definido e justificativa. Para uma regra DEVERIA, só prossiga com
    confirmação. Ao prosseguir, registre a exceção como `DA-###` no épico
    correspondente, citando o ID da regra e a justificativa.
 5. **Código legado fora do padrão:** código novo segue os padrões. Corrija o
