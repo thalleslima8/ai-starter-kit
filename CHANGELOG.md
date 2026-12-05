@@ -1,0 +1,50 @@
+# Changelog
+
+Mudanças relevantes deste repositório. O formato segue o
+[Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). O repositório não
+publica versões, então as entradas antigas são agrupadas por data.
+
+## [Unreleased]
+
+### Added
+
+- `AGENTS.md`: portable project guide for agents.
+- `docs/ai-dev-v2.md`: optional v2 onboarding, generated from `my-skills`, with
+  a native validation checklist for Claude Code only.
+- v2 onboarding section in `README.md`, and this changelog.
+- Epic `docs/epics/in-progress/portable-v2-adoption.md` with audit, plan and
+  decisions.
+- Template checks in `tests/`, run by CI on Linux and Windows.
+- Synthetic project fixtures for migration acceptance.
+
+### Changed
+
+- `AGENTS.md` is the canonical source of generic instructions. `CLAUDE.md`
+  imports it. Duplicate standards and purpose sections are consolidated.
+- MUST exceptions need verified human approval, scope, justification and a
+  `DA-###` record.
+- New technical artifacts are written in English.
+- `docs/standards/` points to `AGENTS.md`.
+- GitHub Copilot native validation is deferred and not validated.
+
+### Fixed
+
+- The limaj copy method now copies the v2 guide that `AGENTS.md` links to.
+- New projects in other stacks no longer keep the kit CI, which fails without
+  the kit tests.
+
+## 2026-10-02
+
+### Adicionado
+
+- Padrões de código agnósticos em `docs/standards/`.
+
+## 2026-09-20
+
+### Adicionado
+
+- `CLAUDE.md` genérico e `.claude/settings.json`.
+
+### Alterado
+
+- Terminologia de `CLAUDE.md` e `README.md` padronizada.
