@@ -32,6 +32,7 @@ git clone https://github.com/thalleslima8/ai-starter-kit.git /tmp/ai-base
 cp -r /tmp/ai-base/.claude ./.claude
 cp /tmp/ai-base/AGENTS.md /tmp/ai-base/CLAUDE.md ./
 mkdir -p docs && cp -r /tmp/ai-base/docs/standards ./docs/standards
+cp /tmp/ai-base/docs/ai-dev-v2.md ./docs/ai-dev-v2.md
 # preencher os placeholders do AGENTS.md (camadas e identidade vêm do
 # CLAUDE.md do limaj-framework; Segurança e Migrations são do produto —
 # ver comentário dentro do arquivo) e seguir o rename Template→Produto
@@ -43,7 +44,7 @@ mkdir -p docs && cp -r /tmp/ai-base/docs/standards ./docs/standards
 ```bash
 git clone https://github.com/thalleslima8/ai-starter-kit.git <Produto>
 cd <Produto> && rm -rf .git && git init -b main
-rm -rf docs/epics CHANGELOG.md   # histórico do kit, não do produto
+rm -rf docs/epics tests CHANGELOG.md   # histórico do kit, não do produto
 # preencher AGENTS.md do zero para a stack real
 # substituir este README.md pelo README do projeto
 ```
