@@ -59,6 +59,24 @@ Missing evidence is never a pass.
 - [ ] Fresh Git checkout of an initialized project passes `check`.
 - [ ] Explicit upgrade and rollback keep user files.
 
+### Evidence
+
+Starter `5480c66`, my-skills `ecfa286`, Claude Code 2.1.316, Windows 11, Git
+Bash, 2026-12-05. Disposable copies, synthetic data. This is one run on one
+host; it does not tick the checklist for later revisions.
+
+| Item | Result |
+|---|---|
+| New project `init` and `check` (20 files); user files unchanged | PASS |
+| Imported instructions loaded | PASS |
+| Eight profiles and twelve skills discovered | PASS |
+| Profiles have read-only tools; requested write and shell produced no file | PASS (no write or shell tool exists to call) |
+| Legacy dry-run, migrate, check, rollback | PASS |
+| Fresh checkout with `core.autocrlf=true` | PASS |
+| Cross-version upgrade and rollback | UNVERIFIED (E15) |
+| Linux | UNVERIFIED |
+| GitHub Copilot | DEFERRED — NOT VALIDATED |
+
 ## Operational boundary
 
 V2 profiles ship with read-only tool lists. A trusted host is required for
