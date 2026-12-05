@@ -15,6 +15,12 @@ This file is kit history. Remove it from projects created from the kit.
   imports it. Reason: one source for every harness, requested in the same
   review. Text moved from `CLAUDE.md` is unchanged. Merge is the approval gate.
 
+- **DA-003** Standards and purpose sections are consolidated; MUST exceptions
+  use the stricter policy; new technical artifacts are in English; generic
+  references in `docs/standards/` point to `AGENTS.md`. Reason and authority:
+  [integration response](https://github.com/thalleslima8/ai-starter-kit/pull/1#issuecomment-7440141093),
+  Q2 to Q5.
+
 ## Audit
 
 Ownership classes:
@@ -31,37 +37,63 @@ Ownership classes:
 The repository tracks no MCP configuration, custom skills or agents, ADRs,
 earlier epics or `.flow/` state. Projects that have them keep them.
 
-Duplication and conflicts:
+## Consolidation mapping
 
-| Topic | Finding | Proposed action | Status |
-|---|---|---|---|
-| Standards usage | `AGENTS.md` "Project standards" and "Convenções de código" overlap | Merge into one section | Needs approval |
-| Project purpose | "Project setup" and "Propósito do projeto" are two placeholders | Keep one | Needs approval |
-| MUST exceptions | One text asks for user confirmation and `DA-###`; the other for human approval, authority and rationale | Adopt the stricter wording | Needs approval |
-| Language | "Controlled English" for technical artifacts; template, standards and changelog are in Portuguese | Choose the language per artifact type | Needs decision |
-| Pointers | `docs/standards/README.md` and GEN-090 still name `CLAUDE.md` | Point to `AGENTS.md` | Needs approval (standards preserved for now) |
-| Legacy v1 plugin | Its commands refer to "the project's CLAUDE.md" | Verify v1 follows the import | Not verified |
+| Before (`8924696`) | After |
+|---|---|
+| Project setup: purpose, runtimes, commands | "Propósito do projeto" |
+| Project standards: read general and area standards | "Convenções de código", file list and rule 1 |
+| Project standards: cite rule ID in reviews | "Convenções de código", rule 6 |
+| Project standards: human approval and `DA-###` for MUST | "MUST exceptions" (stricter) |
+| Acceptance criteria, disposable data, language, merge bullets | "Delivery and safety" (language updated by DA-003) |
 
-## Plan and acceptance
+Open semantic conflicts, reported and not changed:
 
-- [x] Audit, ownership classes and conflict matrix
-- [x] `AGENTS.md` canonical, thin `CLAUDE.md`
-- [x] Claude-only native checklist
-- [ ] Resolve the matrix items that need approval or decision
-- [ ] E16: integrate structured config, pinned revision and generated artifacts.
-  Depends on my-skills E15 contracts. No competing schema here. Accept when a
-  new project needs no manual setup of eight agents; v2 stays opt-in and
-  unfinished v1 executions keep working.
-- [ ] Disposable legacy and new-project validation on Linux and Windows.
-  Depends on my-skills W01–W04 and E15. Accept when dry-run changes nothing,
-  fresh checkout passes `check`, upgrade and rollback keep user files and
-  `.flow/`, and conflicts appear before any removal.
-- [ ] End-to-end feature workflow to a validated PR without legacy flow.
-  Depends on E13, E14 and E17. Covers ambiguity, decision, code, independent
-  synthetic tests, finding and correction, delta review, interruption and
-  resume, CI. Human merge only.
-- [ ] Final README, onboarding, limitations, changelog and exact compatible
-  revision (E16/E18). `1598c83` is a tested revision, not a compatible release.
+- "Convenções de código" (intro, rules 2 and 4) accepts a user instruction or
+  confirmation. "MUST exceptions" prevails; the original wording stays.
+- `docs/standards/README.md` says a recorded decision permits a MUST deviation
+  and ranks `DA-###` above project conventions. A record alone no longer
+  authorizes. Runtime enforcement belongs to my-skills.
 
-Regression checks: instruction text preserved; user files unchanged by `init`;
-dry-run writes nothing; rollback restores the original tree.
+## v1 plugin compatibility (my-skills `ecfa286`, `plugins/` equals `b6f85c1`)
+
+- Commands, agents and skills refer to "the project's CLAUDE.md". Claude Code
+  loads the imported `AGENTS.md` with it. Flows that read the file with a tool
+  see only the import line and must follow it.
+- **Incompatible:** `migrate-legacy-claude` downloads only the kit `CLAUDE.md`
+  as a template and writes under its former headings. That file is now thin.
+- Proposal A (recommended): in my-skills, fetch `AGENTS.md` and `CLAUDE.md` and
+  write extracted rules into `AGENTS.md`. Proposal B: restore the headings in
+  `CLAUDE.md` and revert DA-002, which duplicates content. Do not merge before
+  one is applied.
+
+## E16 integration plan
+
+Status: proposal. E15 contracts are not published in this repository.
+
+| Step | Work in this repository | Depends on | Accept when | Regression |
+|---|---|---|---|---|
+| 1 | Review the E15 config and lockfile proposal for template needs | E15 proposal | Gaps are reported on the PR | None (review) |
+| 2 | Add the project config with a pinned framework version, using the E15 schema | Approved E15 contracts | `ai-dev check` accepts it; no local schema | Config validation, offline check |
+| 3 | Decide with the maintainer: commit generated adapters or generate at onboarding; add the lockfile | Step 2 | New project needs no manual setup of eight agents; v2 stays opt-in | Fresh checkout on Linux and Windows |
+| 4 | Update onboarding for existing projects | E15 migrate and upgrade | Dry-run writes nothing; conflicts show before removal; v1 `.flow/` runs continue | Legacy copy: migrate, upgrade, rollback |
+| 5 | Record the exact compatible framework revision and limitations | E13, E14, E17 | Feature workflow reaches a validated PR; human merge | E18 evals |
+
+Open decisions: step 3 distribution of generated files; v1 compatibility
+proposal A or B.
+
+## Proposed CI (not enabled)
+
+Run `python -m unittest discover -s tests -v` on pull requests, on Linux and
+Windows, with full history (`fetch-depth: 0`) for the preservation check. This
+is starter CI; framework CI does not cover this repository.
+
+## Pending work
+
+- [x] Audit, ownership classes and consolidation
+- [x] `AGENTS.md` canonical, thin `CLAUDE.md`, references updated
+- [x] Link, copy method and preservation checks
+- [ ] v1 compatibility fix for `migrate-legacy-claude`
+- [ ] E16 steps 1 to 5
+- [ ] Explicit cross-version upgrade and rollback (E15)
+- [ ] Independent contexts and end-to-end runtime (E13, E14, E17)

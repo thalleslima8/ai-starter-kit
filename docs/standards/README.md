@@ -3,7 +3,7 @@
 Regras de boas práticas **agnósticas de linguagem e stack** que servem de base
 para todos os projetos criados a partir deste kit. Elas descrevem *o que* deve
 ser verdade no código, não *qual ferramenta* usar — a escolha de framework,
-linter e biblioteca é de cada projeto e fica registrada no `CLAUDE.md` dele.
+linter e biblioteca é de cada projeto e fica registrada no `AGENTS.md` dele.
 
 | Arquivo                          | Prefixo | Escopo                                                        |
 | -------------------------------- | ------- | ------------------------------------------------------------- |
@@ -29,7 +29,7 @@ silêncio.
 
 1. Requisitos legais, de segurança e de compliance do produto.
 2. Decisões registradas no projeto (`DA-###` nos épicos, ADRs).
-3. `CLAUDE.md` do projeto (convenções da stack).
+3. `AGENTS.md` do projeto (convenções da stack).
 4. Estes padrões.
 5. Convenções idiomáticas da linguagem/framework.
 
@@ -53,5 +53,5 @@ frontend; paginar só adicionaria requisições.
 
 Estes arquivos vivem no `ai-starter-kit` e são copiados para cada projeto.
 Melhorias genéricas voltam para o kit; ajustes específicos de um produto ficam
-no próprio projeto (como exceção registrada ou no `CLAUDE.md`). IDs nunca são
+no próprio projeto (como exceção registrada ou no `AGENTS.md`). IDs nunca são
 reaproveitados: regra removida vira `~~GEN-0XX~~ (removida: motivo)`.

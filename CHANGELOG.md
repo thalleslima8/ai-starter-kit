@@ -4,24 +4,31 @@ Mudanças relevantes deste repositório. O formato segue o
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). O repositório não
 publica versões, então as entradas antigas são agrupadas por data.
 
-## [Não lançado]
+## [Unreleased]
 
-### Adicionado
+### Added
 
-- `AGENTS.md`: guia de projeto portável para agentes.
-- `docs/ai-dev-v2.md`: onboarding v2 opcional (Claude Code e GitHub Copilot),
-  gerado a partir do `my-skills`.
-- Seção no `README.md` apontando para o onboarding v2.
-- `CHANGELOG.md`.
-- Épico `docs/epics/in-progress/portable-v2-adoption.md` com auditoria, plano e
-  decisões.
-- Checklist de validação nativa só para Claude Code.
+- `AGENTS.md`: portable project guide for agents.
+- `docs/ai-dev-v2.md`: optional v2 onboarding, generated from `my-skills`, with
+  a native validation checklist for Claude Code only.
+- v2 onboarding section in `README.md`, and this changelog.
+- Epic `docs/epics/in-progress/portable-v2-adoption.md` with audit, plan and
+  decisions.
+- Template checks in `tests/`.
 
-### Alterado
+### Changed
 
-- `AGENTS.md` passa a ser a fonte canônica das instruções genéricas; o
-  `CLAUDE.md` importa esse arquivo.
-- Validação nativa do GitHub Copilot adiada (não validada).
+- `AGENTS.md` is the canonical source of generic instructions. `CLAUDE.md`
+  imports it. Duplicate standards and purpose sections are consolidated.
+- MUST exceptions need verified human approval, scope, justification and a
+  `DA-###` record.
+- New technical artifacts are written in English.
+- `docs/standards/` points to `AGENTS.md`.
+- GitHub Copilot native validation is deferred and not validated.
+
+### Fixed
+
+- The limaj copy method now copies the v2 guide that `AGENTS.md` links to.
 
 ## 2026-10-02
 

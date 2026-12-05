@@ -4,27 +4,36 @@ This file is the canonical source of generic project instructions for every
 agent harness. Harness files such as `CLAUDE.md` import it and add only what
 is specific to that harness.
 
-## Project setup
+## Propósito do projeto
 
-Replace this section with the project purpose, supported runtimes, and exact
-commands for build, local tests, and validation in an isolated environment.
+{preencher}
 
-## Project standards
+Include the supported runtimes and the exact commands for build, local tests,
+and validation in an isolated environment.
 
-- Read [general standards](docs/standards/general.md) before changing code.
-  Read each applicable [area standard](docs/standards/README.md) as well.
-- Cite the rule ID in review findings. Obtain explicit human approval before
-  deviating from a MUST rule. Record the authority and rationale as DA-###.
+## Delivery and safety
+
 - For product changes, write testable acceptance criteria. A missing or failed
   mandatory criterion blocks delivery. Open critical findings also block.
 - Use disposable environments and synthetic test data. Keep production
   credentials, customer data and raw transcripts out of repository artifacts.
-- Keep technical artifacts in controlled English. Keep human approval and
-  merge outside the agent execution path.
+- Write new technical artifacts, schemas, code, technical documents, README and
+  changelog additions, and commit messages in English. Apply ASD-STE100 where
+  applicable. Keep existing Portuguese content and its exact wording. Pull
+  request discussion and reports to the maintainer can be in Portuguese.
+- Keep human approval and merge outside the agent execution path.
 
-## Propósito do projeto
+## MUST exceptions
 
-{preencher}
+This policy also applies to DEVE rules and prevails over less strict wording
+below or in `docs/standards/`. An exception to a MUST rule needs all of:
+
+1. explicit, verified human approval;
+2. an authorized scope;
+3. a justification;
+4. a `DA-###` record that cites the rule ID, for traceability.
+
+A `DA-###` record or agent consensus alone is not authorization.
 
 ## Convenções de código
 

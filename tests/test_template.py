@@ -61,6 +61,18 @@ class TemplateTest(unittest.TestCase):
         agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8").splitlines()
         self.assertEqual([line for line in body.splitlines() if line not in agents], [])
 
+    def test_consolidated_obligations_remain(self):
+        agents = " ".join((ROOT / "AGENTS.md").read_text(encoding="utf-8").split())
+        for phrase in (
+            "supported runtimes", "testable acceptance criteria",
+            "critical findings also block", "synthetic test data", "raw transcripts",
+            "in English", "ASD-STE100", "merge outside the agent", "explicit, verified human approval",
+            "authorized scope", "agent consensus alone is not authorization",
+            "cite o ID da regra", "docs/standards/README.md",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, agents)
+
 
 if __name__ == "__main__":
     unittest.main()
