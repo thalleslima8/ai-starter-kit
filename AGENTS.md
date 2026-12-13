@@ -9,7 +9,9 @@ is specific to that harness.
 {preencher}
 
 Include the supported runtimes and the exact commands for build, local tests,
-and validation in an isolated environment.
+and validation in an isolated environment. A project that adopts the v2
+workflows keeps executable commands only in `.ai-dev/config.json`; then name
+that file here and do not repeat the commands.
 
 ## Delivery and safety
 
@@ -121,6 +123,15 @@ padrão. -->
 
 ## Framework versions
 
-The legacy Claude Code plugin settings are unchanged. To install opt-in v2
-assets, follow [the portable onboarding guide](docs/ai-dev-v2.md). Generated
-profiles are read-only and are not an unattended execution service.
+The legacy Claude Code plugin settings are unchanged. To install the opt-in v2
+workflows, follow [the v2 guide](docs/ai-dev-v2.md). They are not an unattended
+execution service, and they never merge.
+
+## Specifications (v2 workflows)
+
+A project that uses the v2 workflows keeps each specification in
+`specs/<id>-<name>/`, with EARS requirements, Gherkin acceptance and stable
+`REQ-` and `AC-` identifiers. Only a person approves a specification. Rules
+apply in this order: framework policy, these project instructions and
+standards, the approved specification, the technical plan. Projects that use
+the v1 commands keep the task management below.

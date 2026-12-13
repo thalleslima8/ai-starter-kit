@@ -6,6 +6,12 @@ publica versões, então as entradas antigas são agrupadas por data.
 
 ## [Unreleased]
 
+### Changed
+
+- `docs/ai-dev-v2.md`, `AGENTS.md` and `README.md`: v2 onboarding now describes
+  the native `/v2-*` workflows, the specification conventions and one source of
+  executable commands. It replaces the read-only profile description.
+
 ### Added
 
 - `AGENTS.md`: portable project guide for agents.

@@ -1,89 +1,90 @@
-# Portable AI development setup
+# Optional v2 workflows for Claude Code
 
-This repository provides project guidance and standards. It does not publish
-its own role profiles, skills or workflows. The source of truth is
-[my-skills](https://github.com/thalleslima8/my-skills). The CLI renders provider
-assets from a pinned, separately reviewed checkout.
+This repository provides project guidance, standards and configuration
+conventions. It does not contain role profiles, skills, workflows or gate code.
+[my-skills](https://github.com/thalleslima8/my-skills) owns them. The `ai-dev`
+CLI renders them from a pinned release.
 
-## New project
+The legacy Claude Code plugins keep working. v2 is opt-in for each project.
 
-1. Create your project from this template, or add this repository's
-   `AGENTS.md` and `docs/standards/` to an existing application starter.
-   Remove the kit-only files from a project created from this template:
-   `docs/epics/`, `tests/`, `.github/workflows/template-checks.yml` and
-   `CHANGELOG.md`.
-2. Replace the placeholders in `AGENTS.md`. Keep `CLAUDE.md` as the thin
-   Claude Code layer that imports it with `@AGENTS.md`.
-3. Check out the intended my-skills revision, then run:
+**Release status.** No v2 release tag is published yet. Until the maintainer
+publishes one, `init` has no v2 version to fetch, and v2 adoption is for
+evaluation only.
 
-   ```sh
-   /path/to/my-skills/ai-dev init --root . --adapter claude-code
-   /path/to/my-skills/ai-dev adapter add github-copilot --root .
-   /path/to/my-skills/ai-dev check --root .
-   ```
+## Requirements
 
-   Use `--adapter github-copilot` instead for a Copilot-first project. Commit
-   generated assets and their ownership manifest according to project policy.
-   Exclude transient files under `.ai-dev/` where applicable.
+- Git, Python 3.10 or later, and Claude Code.
+- A `bash` shell on `PATH`. On Windows, use Git Bash.
+- The `ai-dev` command on `PATH`: `pip install /path/to/my-skills` or `pipx`.
+  The project hooks call it. Without it, a project with an active run refuses
+  tool calls.
 
-## Existing project
+## Set up
 
-1. Start with a clean feature branch. Keep existing commands, plugins and
-   `.flow/` state unchanged. Finish an active v1 session with its original tooling.
-2. Run `/path/to/my-skills/ai-dev migrate --root . --dry-run`. Review the report.
-3. Run the same command without `--dry-run`. Run `ai-dev check --root .`,
-   inspect the Git diff and exercise one disposable project task before adoption.
-4. If needed, run `ai-dev rollback --root . --dry-run`, then run again without
-   the flag. Rollback preserves local user guidance and refuses edited managed files.
+1. Name the release origin in `~/.ai-dev/sources.json`:
+   `{"sources": ["https://github.com/thalleslima8/my-skills"]}`.
+2. Fetch the version once and compare the commit with an independent record:
+   `ai-dev fetch <version> --source https://github.com/thalleslima8/my-skills`.
+3. New project: `ai-dev init --version <version> --source <url>`.
+   Existing project: `ai-dev migrate --version <version> --source <url> --dry-run`,
+   review the list, then run it without `--dry-run`.
+4. Edit `.ai-dev/config.json`:
+   - `commands.test`, and `build` or `lint` when the project has them, as
+     argument lists. This file is the only source of executable commands.
+   - `testing.data`: `"synthetic"` or `"disposable"`. Set it only when the
+     tests cannot reach production data or services.
+   - Optional `models` (per role) and `limits` (correction rounds).
+5. Run `ai-dev upgrade`, `ai-dev check`, and commit the generated files.
 
-A project with its own `CLAUDE.md` keeps it. `ai-dev` does not edit
-`CLAUDE.md` or `AGENTS.md`. To make `AGENTS.md` canonical, move generic
-instructions into it, prove that no instruction was lost, get maintainer
-approval, then leave `@AGENTS.md` and Claude-only content in `CLAUDE.md`.
+`ai-dev` adds its hooks to `.claude/settings.json` and keeps every other
+setting. It does not edit `CLAUDE.md` or an existing `AGENTS.md`. If a project
+has no `AGENTS.md`, `init` creates a short one that the project then owns.
 
-## Native validation checklist (Claude Code only)
+## Use
 
-GitHub Copilot native validation is **DEFERRED — NOT VALIDATED**. The adapter
-can still be generated, but no native compatibility is claimed and no Copilot
-subscription is required.
+Type one command in Claude Code:
 
-Run in disposable copies with synthetic data. Record the starter and my-skills
-revisions, the Claude Code version, and pass, fail or skipped for each item.
-Missing evidence is never a pass.
-
-- [ ] New project: `init --adapter claude-code` and `check` report 20 managed
-  files; `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json` are unchanged.
-- [ ] Claude Code loads the instructions imported from `AGENTS.md`.
-- [ ] Claude Code discovers eight v2 profiles and twelve v2 skills.
-- [ ] Each v2 profile gets only read-only tools.
-- [ ] Legacy copy: `migrate --dry-run` changes nothing.
-- [ ] Legacy copy: `migrate`, `check` and `rollback` keep user files and
-  `.flow/` state.
-- [ ] Fresh Git checkout of an initialized project passes `check`.
-- [ ] Explicit upgrade and rollback keep user files.
-
-### Evidence
-
-Starter `5480c66`, my-skills `ecfa286`, Claude Code 2.1.316, Windows 11, Git
-Bash, 2026-12-05. Disposable copies, synthetic data. This is one run on one
-host; it does not tick the checklist for later revisions.
-
-| Item | Result |
+| Command | Purpose |
 |---|---|
-| New project `init` and `check` (20 files); user files unchanged | PASS |
-| Imported instructions loaded | PASS |
-| Eight profiles and twelve skills discovered | PASS |
-| Profiles have read-only tools; requested write and shell produced no file | PASS (no write or shell tool exists to call) |
-| Legacy dry-run, migrate, check, rollback | PASS |
-| Fresh checkout with `core.autocrlf=true` | PASS |
-| Cross-version upgrade and rollback | UNVERIFIED (E15) |
-| Linux | UNVERIFIED |
-| GitHub Copilot | DEFERRED — NOT VALIDATED |
+| `/v2-spec <request>` | Write and approve a specification. No product change |
+| `/v2-feature <spec-id>` | Implement an approved specification |
+| `/v2-task <request>` | A limited change with a reduced specification |
+| `/v2-bugfix <report>` | Reproduce, correct and verify a defect |
+| `/v2-review [base]` | Independent read-only review |
+| `/v2-pr-feedback <spec-id>` | Triage and resolve pull request comments |
+| `/v2-resume` | Continue a stopped or interrupted run |
 
-## Operational boundary
+Specifications live in `specs/<id>-<name>/`. Requirements use EARS sentences
+and acceptance uses Gherkin steps. Only you approve a specification: the run
+shows the line `/v2-approve <id> <digest>` for you to type. A change to the
+approved sections needs a new approval. `/v2-stop` suspends a run.
 
-V2 profiles ship with read-only tool lists. A trusted host is required for
-scoped writes, authenticated human approvals and isolated tests. Do not
-replace its controls with prompt instructions, and do not enable unrestricted
-tools to compensate. Keep legacy marketplace onboarding until native v2
-integration has been validated in the interfaces you use.
+If one initial `/v2-task` request has an `Acceptance:` section and the reduced
+specification repeats each criterion word for word, that request is the
+approval.
+
+The workflows never merge. You accept the delivery and authorize the merge.
+
+## Existing projects
+
+- Keep v1 commands, plugins and `.flow/` state. Finish an active v1 run with v1.
+- `ai-dev` refuses to overwrite a file that it does not manage, and a managed
+  file that you edited.
+- `ai-dev rollback` undoes the last framework change. Your settings, documents
+  and code stay.
+
+## Limits
+
+- The hooks refuse tool calls during a run. They are not an operating system
+  sandbox. `ai-dev flow verify` runs your project commands with your rights,
+  without variables whose names look like credentials.
+- Do not start Claude Code with permission bypass. v2 does not support it.
+- Claude Code is the only validated harness. GitHub Copilot is
+  **DEFERRED — NOT VALIDATED**: profiles can be generated, but no native
+  compatibility is claimed.
+
+## Validation record
+
+Record the starter and my-skills revisions, the Claude Code version, and pass,
+fail or not run for each item. Missing evidence is never a pass. The current
+record is in `specs/evidence.md` of my-skills.
