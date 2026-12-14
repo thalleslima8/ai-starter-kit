@@ -101,6 +101,7 @@ For the optional specification-driven workflows of my-skills in Claude Code,
 see the [v2 guide](docs/ai-dev-v2.md). The legacy setup above keeps working. If the project already has its own `CLAUDE.md`, do not overwrite
 it with the commands above: see the onboarding guide.
 
-Limitations: no v2 release tag is published yet, Claude Code is the only
+Limitations: the first v2 version, `2.0.0-rc.1`, is a validation pre-release
+for evaluation only, Claude Code is the only
 harness in scope for native validation, and GitHub Copilot is **DEFERRED — NOT
 VALIDATED**. Changes are listed in the [changelog](CHANGELOG.md).

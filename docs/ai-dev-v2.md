@@ -7,9 +7,10 @@ CLI renders them from a pinned release.
 
 The legacy Claude Code plugins keep working. v2 is opt-in for each project.
 
-**Release status.** No v2 release tag is published yet. Until the maintainer
-publishes one, `init` has no v2 version to fetch, and v2 adoption is for
-evaluation only.
+**Release status.** The first v2 version is the validation pre-release
+`2.0.0-rc.1` (tag `v2.0.0-rc.1`). It is for evaluation only, not a stable
+release. If `ai-dev fetch 2.0.0-rc.1` does not find the tag, the maintainer has
+not published it yet.
 
 ## Requirements
 
@@ -59,9 +60,18 @@ and acceptance uses Gherkin steps. Only you approve a specification: the run
 shows the line `/v2-approve <id> <digest>` for you to type. A change to the
 approved sections needs a new approval. `/v2-stop` suspends a run.
 
-If one initial `/v2-task` request has an `Acceptance:` section and the reduced
-specification repeats each criterion word for word, that request is the
-approval.
+One initial `/v2-task` request is the approval only when all of these are
+true:
+
+- the request has an `Acceptance:` section;
+- the request repeats the text of each requirement, and the `Acceptance:`
+  section repeats the text of each acceptance criterion (case and spaces are
+  ignored);
+- the request names each scope path as a literal file. A folder or a pattern
+  needs the typed approval;
+- the run writes a reduced specification without errors or open questions.
+
+Otherwise type the `/v2-approve` line.
 
 The workflows never merge. You accept the delivery and authorize the merge.
 
@@ -78,7 +88,50 @@ The workflows never merge. You accept the delivery and authorize the merge.
 - The hooks refuse tool calls during a run. They are not an operating system
   sandbox. `ai-dev flow verify` runs your project commands with your rights,
   without variables whose names look like credentials.
+- Credential files, enforced during an active run: the hooks identify a
+  credential file by its name only (for example `.env`, `.env.local`, `*.pem`,
+  `secrets.json`). They refuse:
+  - a read that names a credential file, or a path that resolves to one
+    through a link;
+  - a Grep whose folder holds a credential file that its `glob` or `type` does
+    not leave out. The refusal prints an exclusion glob, for example
+    `!{.env,secrets.json}`, that the hook accepts. A Grep outside the project,
+    or over a folder that holds more than 20,000 entries, is refused;
+  - Git output that can print a credential file that Git tracks or that a
+    commit of a branch, tag or reflog added: the patch of `git show`,
+    `git diff` and `git log -p`, the lines of `--check`, and `git status -v`.
+    Add `--stat` or `--name-only`, or end the command with paths that leave
+    the file out (the refusal prints `-- . ':(exclude)<path>'`). While such a
+    file is known, patch output takes only commits, ranges of commits and
+    paths after `--`: a `rev:path`, a tree, a blob, a tag of a tree or a blob,
+    `git log --all` and a path before `--` are refused;
+  - `git show` or `git diff` of a file named by an object ID or a tag, and
+    `git show --all`;
+  - `gh pr diff` in a form other than `gh pr diff --name-only` or
+    `gh pr diff <number> --name-only`, and a `gh` flag with a value, for
+    example `--name-only=false`;
+  - every `gh api` call outside an allow list: `GET` of the pull request, its
+    reviews, review comments and issue comments (paging fields and a JSON
+    Accept header only), and GraphQL review-thread reads and the one thread
+    reply. Review comment diff hunks are refused while Git tracks or once
+    tracked a credential file.
+- Credential files, not covered: tool calls outside an active run; a
+  credential file with another name; the output of the project commands that
+  `ai-dev flow verify` runs; Git objects that no branch, tag or reflog reaches;
+  other `gh` output, for example CI logs and the text that a person wrote in a
+  pull request comment or review. Keep credentials out of the project.
+- Optional, applied by you: Claude Code `permissions.deny` rules in
+  `.claude/settings.json` also apply outside a run. `ai-dev` does not write
+  them, and keeps them when it updates the file. Example:
+  `"permissions": {"deny": ["Read(./.env)", "Read(./.env.*)", "Read(./**/secrets.json)"]}`.
+  Check in the Claude Code version in use that each pattern refuses Read, Grep
+  and Glob as expected.
 - Do not start Claude Code with permission bypass. v2 does not support it.
+- Headless use (`claude -p`): Claude Code still asks for approval of shell
+  commands, and v2 grants none: it adds no `permissions.allow` rule. Nobody can
+  answer the request in `-p` mode (check this in the Claude Code version in
+  use). Allow the commands in your own settings, or
+  use an interactive session.
 - Claude Code is the only validated harness. GitHub Copilot is
   **DEFERRED — NOT VALIDATED**: profiles can be generated, but no native
   compatibility is claimed.
