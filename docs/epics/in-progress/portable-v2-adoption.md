@@ -1,6 +1,6 @@
 # Portable v2 adoption (E16/E18, starter kit)
 
-Última revisão: 2026-12-05
+Última revisão: 2026-12-17
 
 Source: [maintainer review](https://github.com/thalleslima8/ai-starter-kit/pull/1#issuecomment-7439116934).
 This file is kit history. Remove it from projects created from the kit.
@@ -32,6 +32,19 @@ This file is kit history. Remove it from projects created from the kit.
   copies. Reason: the CI fails without `tests/`, and generated fixtures cannot
   drift from the template. Authority: technical direction in the
   [integration decision](https://github.com/thalleslima8/ai-starter-kit/pull/1#issuecomment-7443977846).
+
+- **DA-006** The template ships no configuration, lockfile, schema or adapter.
+  Onboarding generates them with `ai-dev`, and the project commits them. Reason:
+  the E15 contract of release `2.0.0`, and a lockfile needs a resolved commit.
+  This closes the open point of E16 step 3.
+- **DA-007** The native workflow evidence of `2.0.0-rc.1` (my-skills D11, cases
+  C1 and C4, starter `c8786d3`) applies to `2.0.0`. Reason: the two releases
+  differ only in version strings, the acceptance test shows identical managed
+  file digests, and `AGENTS.md`, `CLAUDE.md`, `.claude/` and `docs/standards/`
+  are unchanged since `c8786d3`.
+- **DA-008** CI runs `tests/acceptance_release.py` against the real release,
+  pinned by commit and content digest. Reason: Linux and Windows evidence for
+  onboarding, offline use, upgrade and rollback without model calls or secrets.
 
 ## Audit
 
@@ -116,7 +129,7 @@ Preservation assertions for a B1 run:
 - Existing text in the instruction files stays; `${APP_TOKEN}` stays a reference.
 - Each removed or modified file has an identical copy in the backup directory.
 
-The fixtures are ready. No migration has run against them: UNVERIFIED.
+Native results are in "Final integration".
 
 ## E16 integration plan
 
@@ -179,7 +192,76 @@ calls. It does not replace native tests.
 - [x] Link, copy method and preservation checks
 - [x] Migration fixtures and preservation assertions
 - [x] E16 step 1: review of the E15 proposal
-- [ ] v1 compatibility fix for `migrate-legacy-claude`
-- [ ] E16 steps 2 to 5
-- [ ] Explicit cross-version upgrade and rollback (E15)
-- [ ] Independent contexts and end-to-end runtime (E13, E14, E17)
+- [x] v1 compatibility fix for `migrate-legacy-claude` (my-skills `v2.0.0`)
+- [x] E16 steps 2 to 5 (step 3 decided by DA-006)
+- [x] Explicit cross-version upgrade and rollback (E15)
+- [x] Independent contexts and end-to-end runtime (E13, E14, E17): delivered
+  and accepted in my-skills (D11) with U-1 to U-5. Not repeated here (DA-007)
+
+GitHub Copilot native validation stays DEFERRED — NOT VALIDATED (DA-001).
+
+## Final integration (E16/E18, 2026-12-17)
+
+The sections "E16 integration plan" and "E15 acceptance fixtures" are history.
+
+| Item | Value |
+|---|---|
+| Framework | my-skills `v2.0.0`, `00c294086c5c4eb9d7b27e21fcc6e68bb0620930` |
+| Content digest | `aec1bec71d58c5a17616fe5548ffb3cccf42c280b97a76f11f34e11ec0d80e99` |
+| Accepted candidate | `v2.0.0-rc.1`, `42075c91d9136f05606bbf2b0f77dba0fcb2c2e8` (D11) |
+| Host | Windows 11, Git Bash, Python 3.13.15, Claude Code 2.1.352 |
+
+### Release integration (real HTTPS, synthetic projects)
+
+`python tests/acceptance_release.py`: 9 of 9 pass. It covers acquisition and
+digest match, first-use refusal, wrong pin, tampered cache, offline use, new
+project, undefined command, CRLF checkout, upgrade from `2.0.0-rc.1` with
+rollback, v1 migration with `ai-dev migrate`, and edited managed files. The pin
+was written into a disposable `AI_DEV_HOME` from the maintainer's commit. No
+person typed it at a terminal, and the real `~/.ai-dev` was not used.
+
+### Native checks
+
+- New project at `2.0.0`, no tools: 8 `v2-` agents and the `v2-` commands load;
+  the imported instructions are quoted. No workflow was run at `2.0.0` (DA-007).
+- `migrate-legacy-claude` (plugin `workflow` 0.12.0 at `v2.0.0`), headless,
+  `claude-sonnet-5-5`, `acceptEdits`, disposable fixtures. The agent that ran
+  the fixtures typed the confirmations. They are not maintainer approvals.
+
+| Criterion | Result |
+|---|---|
+| 1. One layout, one revision for template files | PASS (deterministic, branch at `c8786d3`) |
+| 2. Old layout writes into `CLAUDE.md` | PASS |
+| 3. Split layout writes into `AGENTS.md`; `CLAUDE.md` unchanged | PASS |
+| 4. Existing text stays; no duplicates | PASS |
+| 5. Conflict layouts stop without changes | PASS (3 of 3) |
+| 6. Second run changes nothing | PASS (fresh sessions, both layouts) |
+| 7. v1 `qa` finds a value in the imported `AGENTS.md` | PASS (`LOCAL_URL`, no tools) |
+| Dry-run writes nothing | PASS (5 of 5 layouts) |
+| Backup identical; recovery by hand restores every byte | PASS (both layouts) |
+| `.flow/`, `docs/`, `README.md`, local settings unchanged | PASS |
+
+Limits of the native migration runs:
+
+- Claude Code refused writes and `rm` under `.claude/`. The skill then held the
+  removal and printed the step. The operator created `settings.json`, completed
+  one backup copy and removed the command by hand. The model did not complete
+  the removal without help.
+- The layout script needed Bash approval in most runs; the model applied the
+  skill's table by hand, with the expected result.
+- The backup folder layout differed between the two runs.
+- Claude Code 2.1.352 did not load `CLAUDE.md` for a project under the session
+  temporary folder, so instruction checks ran outside it.
+
+### Findings (not fixed, framework behavior)
+
+- F-1: on a `CLAUDE.md`-only project, `ai-dev migrate` creates an unimported
+  `AGENTS.md`; `migrate-legacy-claude` then stops, and `ai-dev rollback` keeps
+  the file. The guide documents the order and the manual correction.
+
+### Not verified
+
+- A native v2 workflow at `2.0.0`, a real GitHub CI result inside a native run,
+  and any native Linux session.
+- `pipx` installation and the first-use prompt at a real terminal.
+- The limaj copy method against the real `template-backend`.

@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import acceptance_release as acceptance
 import migration_fixtures as fixtures
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -124,9 +125,20 @@ class TemplateTest(unittest.TestCase):
             self.assertEqual(list(project.glob(".github/workflows/*")), [])
             self.assertEqual(broken_links(project), [])
 
-    def test_template_ships_no_unpublished_framework_contract(self):
+    def test_template_ships_no_generated_framework_file(self):
         tracked = subprocess.check_output(["git", "ls-files"], cwd=ROOT, encoding="utf-8")
-        self.assertEqual([name for name in tracked.splitlines() if ".ai-dev/" in name], [])
+        generated = re.compile(r"(^|/)\.ai-dev/|^\.claude/(agents|skills)/v2-|(config|lock)\.schema\.json$")
+        self.assertEqual([name for name in tracked.splitlines() if generated.search(name)], [])
+
+    def test_onboarding_pins_the_stable_release(self):
+        guide = (ROOT / "docs/ai-dev-v2.md").read_text(encoding="utf-8")
+        for value in (acceptance.STABLE, *acceptance.PINS[acceptance.STABLE].values()):
+            self.assertIn(value, guide)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("rc.1", readme)
+        self.assertNotIn("(draft)", readme)
+        workflow = (ROOT / ".github/workflows/template-checks.yml").read_text(encoding="utf-8")
+        self.assertIn("my-skills@" + acceptance.PINS[acceptance.STABLE]["commit"], workflow)
 
 
 class MigrationFixtureTest(unittest.TestCase):

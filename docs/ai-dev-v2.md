@@ -7,39 +7,79 @@ CLI renders them from a pinned release.
 
 The legacy Claude Code plugins keep working. v2 is opt-in for each project.
 
-**Release status.** The first v2 version is the validation pre-release
-`2.0.0-rc.1` (tag `v2.0.0-rc.1`). It is for evaluation only, not a stable
-release. If `ai-dev fetch 2.0.0-rc.1` does not find the tag, the maintainer has
-not published it yet.
+**Release.** Use the stable release `2.0.0` (tag `v2.0.0`).
+
+| Item | Value |
+|---|---|
+| Source | `https://github.com/thalleslima8/my-skills` |
+| Commit | `00c294086c5c4eb9d7b27e21fcc6e68bb0620930` |
+| Content digest | `aec1bec71d58c5a17616fe5548ffb3cccf42c280b97a76f11f34e11ec0d80e99` |
 
 ## Requirements
 
 - Git, Python 3.10 or later, and Claude Code.
 - A `bash` shell on `PATH`. On Windows, use Git Bash.
-- The `ai-dev` command on `PATH`: `pip install /path/to/my-skills` or `pipx`.
-  The project hooks call it. Without it, a project with an active run refuses
-  tool calls.
+- The `ai-dev` command on `PATH`. The project hooks call it. Without it, a
+  project with an active run refuses tool calls. Install the pinned release in a
+  virtual environment (or with `pipx`):
+
+```bash
+pip install "git+https://github.com/thalleslima8/my-skills@00c294086c5c4eb9d7b27e21fcc6e68bb0620930"
+```
 
 ## Set up
 
 1. Name the release origin in `~/.ai-dev/sources.json`:
    `{"sources": ["https://github.com/thalleslima8/my-skills"]}`.
-2. Fetch the version once and compare the commit with an independent record:
-   `ai-dev fetch <version> --source https://github.com/thalleslima8/my-skills`.
-3. New project: `ai-dev init --version <version> --source <url>`.
-   Existing project: `ai-dev migrate --version <version> --source <url> --dry-run`,
-   review the list, then run it without `--dry-run`.
-4. Edit `.ai-dev/config.json`:
-   - `commands.test`, and `build` or `lint` when the project has them, as
-     argument lists. This file is the only source of executable commands.
+2. Fetch the version once:
+   `ai-dev fetch 2.0.0 --source https://github.com/thalleslima8/my-skills`.
+   The first use shows the commit and the content digest. Compare both with the
+   table above, then type the full commit. The command needs an interactive
+   terminal. Without one it refuses, unless you wrote the pin into
+   `~/.ai-dev/trust.json` before:
+
+   ```json
+   {"https://github.com/thalleslima8/my-skills 2.0.0": {
+     "commit": "00c294086c5c4eb9d7b27e21fcc6e68bb0620930",
+     "content_sha256": "aec1bec71d58c5a17616fe5548ffb3cccf42c280b97a76f11f34e11ec0d80e99"}}
+   ```
+
+3. New project:
+   `ai-dev init --version 2.0.0 --source https://github.com/thalleslima8/my-skills`.
+   Existing project: read [Existing projects](#existing-projects) first.
+4. Edit `.ai-dev/config.json`. This file is the only source of executable
+   commands. Every command starts as `null`, and `ai-dev command <name>` refuses
+   it until you define it.
+   - `commands.test`, and `build`, `lint` or `start` when the project has them,
+     as `{"argv": ["..."]}`. A shell is not accepted.
    - `testing.data`: `"synthetic"` or `"disposable"`. Set it only when the
      tests cannot reach production data or services.
    - Optional `models` (per role) and `limits` (correction rounds).
 5. Run `ai-dev upgrade`, `ai-dev check`, and commit the generated files.
 
-`ai-dev` adds its hooks to `.claude/settings.json` and keeps every other
-setting. It does not edit `CLAUDE.md` or an existing `AGENTS.md`. If a project
-has no `AGENTS.md`, `init` creates a short one that the project then owns.
+The template ships no configuration, lockfile or adapter. `ai-dev` generates
+them in your project. `ai-dev` adds its hooks to `.claude/settings.json` and
+keeps every other setting. It does not edit `CLAUDE.md` or an existing
+`AGENTS.md`. If a project has no `AGENTS.md`, `init` and `migrate` create a
+short one that the project then owns.
+
+After the first `fetch`, `init`, `migrate`, `check`, `rollback` and `upgrade`
+without `--to` work offline.
+
+## Upgrade and rollback
+
+A project never upgrades by itself. To move from `2.0.0-rc.1`:
+
+```bash
+ai-dev fetch 2.0.0 --source https://github.com/thalleslima8/my-skills
+ai-dev upgrade --to 2.0.0 --dry-run
+ai-dev upgrade --to 2.0.0
+ai-dev check
+```
+
+Both releases generate the same files, so only `.ai-dev/config.json` and
+`lock.json` change. `ai-dev rollback` undoes the last framework write and
+restores the previous lockfile. It refuses when you edited a managed file.
 
 ## Use
 
@@ -77,11 +117,39 @@ The workflows never merge. You accept the delivery and authorize the merge.
 
 ## Existing projects
 
-- Keep v1 commands, plugins and `.flow/` state. Finish an active v1 run with v1.
-- `ai-dev` refuses to overwrite a file that it does not manage, and a managed
-  file that you edited.
-- `ai-dev rollback` undoes the last framework change. Your settings, documents
-  and code stay.
+Two different tools are both called "migrate". They are independent.
+
+| | `migrate-legacy-claude` | `ai-dev migrate` |
+|---|---|---|
+| What it is | A skill of the v1 `workflow` plugin | A command of the v2 CLI |
+| Purpose | Replace local v1 commands with the plugin and move project rules to the instruction file | Add v2 files next to what the project has |
+| Removes files | Replaced local commands, after a backup and your confirmation | None |
+| Undo | By hand, from its backup folder | `ai-dev rollback` |
+
+Neither is needed for the other. Keep v1 commands, plugins and `.flow/` state.
+Finish an active v1 run with v1.
+
+To add v2:
+
+```bash
+ai-dev migrate --version 2.0.0 --source https://github.com/thalleslima8/my-skills --dry-run
+# review the list, then run the same command without --dry-run
+```
+
+`ai-dev` refuses to overwrite a file that it does not manage, and a managed file
+that you edited.
+
+**Order, for a project that has `CLAUDE.md` and no `AGENTS.md`.** Run
+`migrate-legacy-claude` first. `ai-dev migrate` creates a short `AGENTS.md` that
+`CLAUDE.md` does not import, and `ai-dev rollback` keeps it. The skill then
+stops, because the layout is ambiguous. If this happens, delete the new
+`AGENTS.md`, or move your rules into it and add the line `@AGENTS.md` to
+`CLAUDE.md`.
+
+The skill accepts two layouts: `CLAUDE.md` alone, or `CLAUDE.md` with the line
+`@AGENTS.md` plus `AGENTS.md`. For every other layout it stops and asks. It
+writes under `.claude/`, which Claude Code can protect: approve the request, or
+do the step that the skill prints.
 
 ## Limits
 
@@ -132,6 +200,14 @@ The workflows never merge. You accept the delivery and authorize the merge.
   answer the request in `-p` mode (check this in the Claude Code version in
   use). Allow the commands in your own settings, or
   use an interactive session.
+- Accepted limitations of release `2.0.0`:
+  - U-1: a MUST exception is enforced, but `flow deliver` and the pull request
+    body do not display it.
+  - U-2: the critical-finding delivery gate was not run in a native session.
+  - U-3: CI retry was tested with simulated infrastructure failures only.
+  - U-4: a Glob call listed external paths while an external Grep was refused. A
+    hook call from a subdirectory was not run natively.
+  - U-5: Linux has CI evidence only. There is no native Linux session evidence.
 - Claude Code is the only validated harness. GitHub Copilot is
   **DEFERRED — NOT VALIDATED**: profiles can be generated, but no native
   compatibility is claimed.
@@ -139,5 +215,6 @@ The workflows never merge. You accept the delivery and authorize the merge.
 ## Validation record
 
 Record the starter and my-skills revisions, the Claude Code version, and pass,
-fail or not run for each item. Missing evidence is never a pass. The current
-record is in `specs/evidence.md` of my-skills.
+fail or not run for each item. Missing evidence is never a pass. Framework
+evidence is in `specs/evidence.md` of my-skills. The starter kit evidence is in
+the history of the kit repository.

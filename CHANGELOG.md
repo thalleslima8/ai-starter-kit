@@ -11,17 +11,16 @@ publica versões, então as entradas antigas são agrupadas por data.
 - `docs/ai-dev-v2.md`, `AGENTS.md` and `README.md`: v2 onboarding now describes
   the native `/v2-*` workflows, the specification conventions and one source of
   executable commands. It replaces the read-only profile description.
-- `docs/ai-dev-v2.md` and `README.md`: the release status names the validation pre-release
-  `2.0.0-rc.1` (evaluation only). Limits state which credential file access the
-  hooks refuse during a run, what they do not cover, and the optional
-  `permissions.deny` rules that a person applies.
-- `docs/ai-dev-v2.md`: the conditions under which a `/v2-task` request is the
-  approval now match the check (requirement texts, literal scope paths, an
-  `Acceptance:` section, a reduced specification without open questions). The
-  credential limits name the `git status -v`, object ID and `gh api` cases:
-  `gh api` is an allow list, `gh pr diff` runs only with `--name-only`, and
-  patch output takes commits only while a credential file is known.
-  Limits state that v2 grants no shell permission in headless use (`claude -p`).
+- `docs/ai-dev-v2.md` and `README.md`: onboarding targets the stable release
+  `2.0.0` with its commit and content digest, the `ai-dev` install command, the
+  first-use pin, upgrade from `2.0.0-rc.1`, rollback, offline use, and the
+  difference between `migrate-legacy-claude` and `ai-dev migrate`. It lists the
+  accepted limitations U-1 to U-5 and the credential file limits of the hooks.
+
+### Added
+
+- `tests/acceptance_release.py`: integration checks against the real release
+  over HTTPS, run by CI on Linux and Windows. No model runs.
 
 ### Added
 
