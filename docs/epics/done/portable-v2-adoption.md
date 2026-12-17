@@ -265,3 +265,10 @@ Limits of the native migration runs:
   and any native Linux session.
 - `pipx` installation and the first-use prompt at a real terminal.
 - The limaj copy method against the real `template-backend`.
+
+### Closure
+
+Closed on 2026-12-17. CI run 50185500463 passed on revision `40a9422`: template
+tests (13) and release acceptance (9) on `ubuntu-24.04` and `windows-2025`.
+Merge of PR #1 is not authorized by this closure. It needs an independent review
+and the maintainer's explicit approval.

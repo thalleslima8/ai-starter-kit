@@ -28,7 +28,7 @@ publica versões, então as entradas antigas são agrupadas por data.
 - `docs/ai-dev-v2.md`: optional v2 onboarding, generated from `my-skills`, with
   a native validation checklist for Claude Code only.
 - v2 onboarding section in `README.md`, and this changelog.
-- Epic `docs/epics/in-progress/portable-v2-adoption.md` with audit, plan and
+- Epic `docs/epics/done/portable-v2-adoption.md` with audit, plan and
   decisions.
 - Template checks in `tests/`, run by CI on Linux and Windows.
 - Synthetic project fixtures for migration acceptance.
