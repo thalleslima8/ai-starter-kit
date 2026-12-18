@@ -28,11 +28,29 @@ git clone https://github.com/limajsolutions/limaj-framework.git
 cp -r limaj-framework/template-backend <Produto>
 cd <Produto> && rm -rf .git && git init -b main
 
+```
+
+Then copy the kit into the product, from the product folder. The block copies
+nothing when one of the paths already exists, so it never overwrites your files
+or nests a directory. In that case, merge by hand.
+
+```bash
 git clone https://github.com/thalleslima8/ai-starter-kit.git /tmp/ai-base
-cp -r /tmp/ai-base/.claude ./.claude
-cp /tmp/ai-base/AGENTS.md /tmp/ai-base/CLAUDE.md ./
-mkdir -p docs && cp -r /tmp/ai-base/docs/standards ./docs/standards
-cp /tmp/ai-base/docs/ai-dev-v2.md ./docs/ai-dev-v2.md
+KIT=/tmp/ai-base
+conflict=
+[ -f "$KIT/AGENTS.md" ] || { echo "No AGENTS.md in $KIT: update that clone"; conflict=yes; }
+for path in AGENTS.md CLAUDE.md .claude/settings.json docs/standards docs/ai-dev-v2.md; do
+  if [ -e "$path" ] || [ -L "$path" ]; then echo "Already exists: $path"; conflict=yes; fi
+done
+if [ -n "$conflict" ]; then
+  echo "Nothing was copied. Merge by hand."
+else
+  mkdir -p .claude docs
+  cp "$KIT/.claude/settings.json" .claude/settings.json
+  cp "$KIT/AGENTS.md" "$KIT/CLAUDE.md" .
+  cp -r "$KIT/docs/standards" docs/standards
+  cp "$KIT/docs/ai-dev-v2.md" docs/ai-dev-v2.md
+fi
 # preencher os placeholders do AGENTS.md (camadas e identidade vêm do
 # CLAUDE.md do limaj-framework; Segurança e Migrations são do produto —
 # ver comentário dentro do arquivo) e seguir o rename Template→Produto

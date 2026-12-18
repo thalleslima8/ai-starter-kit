@@ -20,7 +20,12 @@ publica versões, então as entradas antigas são agrupadas por data.
 ### Added
 
 - `tests/acceptance_release.py`: integration checks against the real release
-  over HTTPS, run by CI on Linux and Windows. No model runs.
+  over HTTPS, run by CI on Linux and Windows. No model runs. It includes custom
+  settings and hooks, unrelated files, and the safe migration order.
+- `tests/acceptance_limaj.py`: runs the proposed `limaj-framework` procedure on
+  a copy of its real `template-backend`.
+- A patch proposal for the `limaj-framework` documentation and a procedure for
+  interactive migration validation, in `docs/epics/attachments/`.
 
 ### Added
 
@@ -28,7 +33,7 @@ publica versões, então as entradas antigas são agrupadas por data.
 - `docs/ai-dev-v2.md`: optional v2 onboarding, generated from `my-skills`, with
   a native validation checklist for Claude Code only.
 - v2 onboarding section in `README.md`, and this changelog.
-- Epic `docs/epics/done/portable-v2-adoption.md` with audit, plan and
+- Epic `docs/epics/in-progress/portable-v2-adoption.md` with audit, plan and
   decisions.
 - Template checks in `tests/`, run by CI on Linux and Windows.
 - Synthetic project fixtures for migration acceptance.
@@ -46,6 +51,10 @@ publica versões, então as entradas antigas são agrupadas por data.
 ### Fixed
 
 - The limaj copy method now copies the v2 guide that `AGENTS.md` links to.
+- The limaj copy method copies nothing when a target exists. Before, it could
+  overwrite instruction files or nest `.claude/` and `docs/standards/`.
+- The guide no longer suggests deleting the `AGENTS.md` that `ai-dev migrate`
+  creates.
 - New projects in other stacks no longer keep the kit CI, which fails without
   the kit tests.
 

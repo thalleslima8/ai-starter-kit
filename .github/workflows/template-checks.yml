@@ -44,6 +44,7 @@ jobs:
           export PATH="$PWD/.venv/bin:$PWD/.venv/Scripts:$PATH"
           python -m pip install "git+https://github.com/thalleslima8/my-skills@00c294086c5c4eb9d7b27e21fcc6e68bb0620930"
           python tests/acceptance_release.py -v
+          python tests/acceptance_limaj.py -v
         env:
           PYTHONDONTWRITEBYTECODE: "1"
           PYTHONUTF8: "1"

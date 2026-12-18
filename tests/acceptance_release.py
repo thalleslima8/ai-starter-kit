@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -31,6 +32,23 @@ OFFLINE = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_VALUE_0": "https://github.com/",
            "GIT_CONFIG_KEY_0": "url.https://offline.example.invalid/.insteadOf"}
 NOTHING = {"added": [], "removed": [], "modified": []}
 TEST_COMMAND = {"argv": ["python", "-m", "unittest"]}
+CUSTOM_SETTINGS = {
+    "permissions": {"deny": ["Read(./.env)"], "allow": ["Bash(make synthetic-test)"]},
+    "env": {"APP_MODE": "synthetic"},
+    "enabledPlugins": {"other@synthetic": True},
+    "hooks": {
+        "PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "echo custom-pre"}]}],
+        "SessionStart": [{"hooks": [{"type": "command", "command": "echo custom-start"}]}],
+    },
+}
+UNRELATED = {
+    ".gitignore": b"*.log\n", ".mcp.json": b'{"mcpServers": {}}\n',
+    ".claude/agents/custom.md": b"# Custom agent\n",
+    ".claude/skills/custom/SKILL.md": b"# Custom skill\n",
+    ".github/workflows/product.yml": b"name: product\n",
+    "src/app.py": b"print('synthetic')\n", "src/windows.txt": b"a\r\nb\r\n",
+    "src/data.bin": bytes(range(256)),
+}
 
 
 def git(folder, *args):
@@ -42,6 +60,23 @@ def text_files(folder):
     """Snapshot without the CLI's own rollback record."""
     return {name: digest for name, digest in fixtures.snapshot(folder).items()
             if name != ".ai-dev/rollback.json"}
+
+
+def add_files(project, files):
+    for name, data in files.items():
+        path = project / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
+
+def without_framework_hooks(path):
+    """The settings without the hook entries that ai-dev owns."""
+    settings = json.loads(path.read_text(encoding="utf-8"))
+    hooks = {event: [e for e in entries
+                     if not all(h["command"].startswith("ai-dev hook ") for h in e["hooks"])]
+             for event, entries in settings.pop("hooks", {}).items()}
+    hooks = {event: entries for event, entries in hooks.items() if entries}
+    return {**settings, **({"hooks": hooks} if hooks else {})}
 
 
 def new_project(dest):
@@ -239,6 +274,91 @@ class ReleaseAcceptanceTest(unittest.TestCase):
                 # A CLAUDE.md-only project keeps the AGENTS.md stub that migrate created.
                 left = ["AGENTS.md"] if layout == "old" else []
                 self.assertEqual(fixtures.changes(before, project), {**NOTHING, "added": left})
+
+    def custom_project(self, name):
+        project = self.folder(name)
+        fixtures.build("new", project)
+        add_files(project, {**UNRELATED, ".claude/settings.json":
+                            (json.dumps(CUSTOM_SETTINGS, indent=4) + "\n").encode()})
+        return project
+
+    def test_custom_settings_hooks_and_unrelated_files_survive(self):
+        project = self.custom_project("custom")
+        before = fixtures.snapshot(project)
+        settings = project / ".claude/settings.json"
+        args = ("migrate", "--version", CANDIDATE, "--source", SOURCE)
+        self.ai(project, *args, "--dry-run")
+        self.assertEqual(fixtures.changes(before, project), NOTHING)
+        self.ai(project, *args)
+        changed = fixtures.changes(before, project)
+        self.assertEqual((changed["modified"], changed["removed"]), ([".claude/settings.json"], []))
+        self.assertEqual(without_framework_hooks(settings), CUSTOM_SETTINGS)
+        self.assertIn("ai-dev hook ", settings.read_text(encoding="utf-8"))
+
+        self.ai(project, "upgrade", "--to", STABLE)
+        self.ai(project, "check")
+        self.assertEqual(without_framework_hooks(settings), CUSTOM_SETTINGS)
+        self.ai(project, "rollback")
+        self.assertEqual(self.ai(project, "check")["version"], CANDIDATE)
+        self.assertEqual(without_framework_hooks(settings), CUSTOM_SETTINGS)
+
+    def test_rollback_of_migrate_keeps_later_settings_edits(self):
+        project = self.custom_project("custom-rollback")
+        before = fixtures.snapshot(project)
+        self.ai(project, "migrate", "--version", STABLE, "--source", SOURCE)
+        settings = project / ".claude/settings.json"
+        edited = json.loads(settings.read_text(encoding="utf-8"))
+        edited["env"]["ADDED_LATER"] = "yes"
+        settings.write_text(json.dumps(edited, indent=2), encoding="utf-8")
+        self.ai(project, "rollback")
+        self.assertEqual(json.loads(settings.read_text(encoding="utf-8")),
+                         {**CUSTOM_SETTINGS, "env": {"APP_MODE": "synthetic", "ADDED_LATER": "yes"}})
+        self.assertEqual(fixtures.changes(before, project),
+                         {**NOTHING, "modified": [".claude/settings.json"]})
+
+    def test_collision_or_unreadable_settings_stop_without_writes(self):
+        cases = {"collision": {".claude/agents/v2-developer.md": b"# Project agent\n"},
+                 "settings-comment": {".claude/settings.json": b'{\n  // note\n  "env": {}\n}\n'}}
+        for name, files in cases.items():
+            with self.subTest(case=name):
+                project = self.folder(name)
+                fixtures.build("new", project)
+                add_files(project, files)
+                before = fixtures.snapshot(project)
+                self.ai(project, "migrate", "--version", STABLE, "--source", SOURCE, code=2)
+                self.assertEqual(fixtures.changes(before, project), NOTHING)
+
+    def test_documented_order_for_a_claude_only_project(self):
+        """Uses the layout resolver of the v1 migration skill at the release commit."""
+        plugins = self.folder("my-skills")
+        git(plugins, "init", "-q")
+        git(plugins, "fetch", "-q", "--depth", "1", SOURCE, PINS[STABLE]["commit"])
+        git(plugins, "checkout", "-q", "FETCH_HEAD")
+        resolver = plugins / "plugins/workflow/skills/migrate-legacy-claude/scripts/instruction_layout.py"
+
+        def layout(project):
+            run = subprocess.run([sys.executable, "-I", "-B", str(resolver), str(project)],
+                                 capture_output=True, encoding="utf-8")
+            return run.stdout.strip() if run.returncode == 0 else "stop"
+
+        expected = {"old": "CLAUDE.md", "new": "AGENTS.md", "agents-only": "stop",
+                    "no-import": "stop", "missing-agents": "stop"}
+        for name, result in expected.items():
+            with self.subTest(layout=name):
+                project = self.folder("layout-" + name)
+                fixtures.build(name, project)
+                self.assertEqual(layout(project), result)
+
+        project = self.folder("order")
+        fixtures.build("old", project)
+        self.ai(project, "migrate", "--version", STABLE, "--source", SOURCE)
+        self.assertEqual(layout(project), "stop")
+        claude = project / "CLAUDE.md"
+        original = claude.read_bytes()
+        claude.write_bytes(original + b"\n@AGENTS.md\n")
+        self.assertEqual(layout(project), "AGENTS.md")
+        self.assertTrue(claude.read_bytes().startswith(original))
+        self.assertEqual(self.ai(project, "check")["status"], "ok")
 
     def test_edited_managed_file_is_never_overwritten(self):
         project = self.folder("drift")

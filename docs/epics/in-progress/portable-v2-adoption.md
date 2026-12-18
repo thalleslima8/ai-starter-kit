@@ -45,6 +45,13 @@ This file is kit history. Remove it from projects created from the kit.
 - **DA-008** CI runs `tests/acceptance_release.py` against the real release,
   pinned by commit and content digest. Reason: Linux and Windows evidence for
   onboarding, offline use, upgrade and rollback without model calls or secrets.
+- **DA-009** Manually assisted migration results are `PARTIAL — MANUALLY
+  ASSISTED`, and the epic is open again. Reason: an operator completed steps
+  that the skill could not do, and no human approved them. Source: independent
+  review of `375700d`, relayed by the maintainer.
+- **DA-010** The documented copy blocks copy nothing when a target exists.
+  Reason: `cp` overwrote instruction files and nested directories. A merge of
+  project-owned files is a decision of the person.
 
 ## Audit
 
@@ -192,7 +199,11 @@ calls. It does not replace native tests.
 - [x] Link, copy method and preservation checks
 - [x] Migration fixtures and preservation assertions
 - [x] E16 step 1: review of the E15 proposal
-- [x] v1 compatibility fix for `migrate-legacy-claude` (my-skills `v2.0.0`)
+- [ ] v1 compatibility of `migrate-legacy-claude` (my-skills `v2.0.0`):
+  PARTIAL — MANUALLY ASSISTED. Needs the maintainer's
+  [interactive validation](../attachments/b1-interactive-validation.md)
+- [ ] `limaj-framework` adoption: patch proposed and validated on a disposable
+  copy; applying it needs the maintainer's authorization
 - [x] E16 steps 2 to 5 (step 3 decided by DA-006)
 - [x] Explicit cross-version upgrade and rollback (E15)
 - [x] Independent contexts and end-to-end runtime (E13, E14, E17): delivered
@@ -213,62 +224,108 @@ The sections "E16 integration plan" and "E15 acceptance fixtures" are history.
 
 ### Release integration (real HTTPS, synthetic projects)
 
-`python tests/acceptance_release.py`: 9 of 9 pass. It covers acquisition and
+`python tests/acceptance_release.py`: 13 of 13 pass. It covers acquisition and
 digest match, first-use refusal, wrong pin, tampered cache, offline use, new
 project, undefined command, CRLF checkout, upgrade from `2.0.0-rc.1` with
-rollback, v1 migration with `ai-dev migrate`, and edited managed files. The pin
-was written into a disposable `AI_DEV_HOME` from the maintainer's commit. No
-person typed it at a terminal, and the real `~/.ai-dev` was not used.
+rollback, v1 migration with `ai-dev migrate`, custom settings and hooks,
+unrelated files, collisions, the safe migration order, and edited managed
+files. The pin was written into a disposable `AI_DEV_HOME` from the maintainer's
+commit. No person typed it at a terminal, and the real `~/.ai-dev` was not used.
 
-### Native checks
+### Native checks at `2.0.0`
 
-- New project at `2.0.0`, no tools: 8 `v2-` agents and the `v2-` commands load;
-  the imported instructions are quoted. No workflow was run at `2.0.0` (DA-007).
-- `migrate-legacy-claude` (plugin `workflow` 0.12.0 at `v2.0.0`), headless,
-  `claude-sonnet-5-5`, `acceptEdits`, disposable fixtures. The agent that ran
-  the fixtures typed the confirmations. They are not maintainer approvals.
+New project, no tools: 8 `v2-` agents and the `v2-` commands load, and the
+imported instructions are quoted. No workflow was run at `2.0.0` (DA-007).
+
+### `migrate-legacy-claude` (B1)
+
+Plugin `workflow` 0.12.0 at `v2.0.0`, headless, `claude-sonnet-5-5`,
+`acceptEdits`, disposable fixtures.
+
+Kinds of work:
+
+- **Native:** the skill did it with its own tool calls.
+- **Manual:** the operator (the agent that ran the fixtures) did it.
+- **Assertion:** a script compared files. The runs above used one-off scripts.
+  `tests/acceptance_release.py` now repeats only the layout resolver.
+- **Human approval:** none. The operator typed the confirmations. They are not
+  maintainer approvals.
+
+| Step | `old` layout | `new` layout |
+|---|---|---|
+| Dry-run | Native, no writes | Native, no writes |
+| Rule added to the instruction file | Native (`CLAUDE.md`) | Native (`AGENTS.md`) |
+| Backup of instruction files | Native | Native |
+| Backup of `.claude/` files | Native | Manual |
+| `.claude/settings.json` | Manual | Manual |
+| Removal of the local command | Manual | Manual |
+| Recovery from the backup | Manual | Manual |
+| Second run | Native, no writes, on a manually completed state | Same |
 
 | Criterion | Result |
 |---|---|
-| 1. One layout, one revision for template files | PASS (deterministic, branch at `c8786d3`) |
-| 2. Old layout writes into `CLAUDE.md` | PASS |
-| 3. Split layout writes into `AGENTS.md`; `CLAUDE.md` unchanged | PASS |
-| 4. Existing text stays; no duplicates | PASS |
-| 5. Conflict layouts stop without changes | PASS (3 of 3) |
-| 6. Second run changes nothing | PASS (fresh sessions, both layouts) |
-| 7. v1 `qa` finds a value in the imported `AGENTS.md` | PASS (`LOCAL_URL`, no tools) |
-| Dry-run writes nothing | PASS (5 of 5 layouts) |
-| Backup identical; recovery by hand restores every byte | PASS (both layouts) |
-| `.flow/`, `docs/`, `README.md`, local settings unchanged | PASS |
+| 1. One layout, one revision for template files | PASS (assertion, branch at `c8786d3`) |
+| 2. Old layout writes into `CLAUDE.md` | PARTIAL — MANUALLY ASSISTED |
+| 3. Split layout writes into `AGENTS.md`; `CLAUDE.md` unchanged | PARTIAL — MANUALLY ASSISTED |
+| 4. Existing text stays; no duplicates | PARTIAL — MANUALLY ASSISTED |
+| 5. Conflict layouts stop without changes | PASS (native, 3 of 3) |
+| 6. Second run changes nothing | PARTIAL — MANUALLY ASSISTED |
+| 7. v1 `qa` finds a value in the imported `AGENTS.md` | PASS (native, `LOCAL_URL`, no tools) |
+| Dry-run writes nothing | PASS (native, 5 of 5 layouts) |
+| Backup identical; recovery restores every byte | PARTIAL — MANUALLY ASSISTED |
+| `.flow/`, `docs/`, `README.md`, local settings unchanged | PARTIAL — MANUALLY ASSISTED |
 
-Limits of the native migration runs:
+The native fixtures had no custom `settings.json`, so the settings merge of the
+skill is NOT VERIFIED. The interactive procedure covers it.
 
-- Claude Code refused writes and `rm` under `.claude/`. The skill then held the
-  removal and printed the step. The operator created `settings.json`, completed
-  one backup copy and removed the command by hand. The model did not complete
-  the removal without help.
+Other limits of these runs:
+
+- Claude Code refused writes and `rm` under `.claude/` in headless mode. The
+  skill held the removal and printed the step.
 - The layout script needed Bash approval in most runs; the model applied the
   skill's table by hand, with the expected result.
 - The backup folder layout differed between the two runs.
 - Claude Code 2.1.352 did not load `CLAUDE.md` for a project under the session
   temporary folder, so instruction checks ran outside it.
 
+### `limaj-framework` adoption
+
+Inspected revision `270af36`. Its README step 6 copies `.claude/` and
+`CLAUDE.md` only. With this kit, the import of `AGENTS.md` is broken and
+`docs/standards/` is missing.
+[Patch proposal](../attachments/limaj-framework-adoption.patch), for the
+`limaj-framework` repository, which was not changed:
+
+| File | Change |
+|---|---|
+| `README.md` | Introduction and step 6: copy all kit paths, stop on an existing target, fill in `AGENTS.md` |
+| `docs/template-usage.md` | Name the copied files; stack conventions live in `AGENTS.md` |
+| `template-backend/docs/README.md` | Conventions are mirrored from `AGENTS.md` |
+| `CLAUDE.md`, `bootstrap/allowlist.md` | Name `AGENTS.md` in the starting point |
+
+`python tests/acceptance_limaj.py`: 3 of 3 pass. It runs Limaj step 2 and step 6
+on a copy of `template-backend/`, before and after the patch.
+
+Apply the patch after PR #1 is merged: it clones the default branch of this
+kit. Between the merge and the patch, the current Limaj step 6 gives a broken
+import.
+
 ### Findings (not fixed, framework behavior)
 
 - F-1: on a `CLAUDE.md`-only project, `ai-dev migrate` creates an unimported
   `AGENTS.md`; `migrate-legacy-claude` then stops, and `ai-dev rollback` keeps
-  the file. The guide documents the order and the manual correction.
+  the file. The guide gives a safe order that deletes nothing.
 
 ### Not verified
 
+- A migration by the skill without manual help, with a human approving.
 - A native v2 workflow at `2.0.0`, a real GitHub CI result inside a native run,
   and any native Linux session.
 - `pipx` installation and the first-use prompt at a real terminal.
-- The limaj copy method against the real `template-backend`.
+- A build of a product created with the patched Limaj procedure.
 
-### Closure
+### Status history
 
-Closed on 2026-12-17. CI run 50185500463 passed on revision `40a9422`: template
-tests (13) and release acceptance (9) on `ubuntu-24.04` and `windows-2025`.
-Merge of PR #1 is not authorized by this closure. It needs an independent review
-and the maintainer's explicit approval.
+The epic was closed on 2026-12-17 (CI run 50185500463 on `40a9422`) and opened
+again the same day (DA-009). Merge of PR #1 is not authorized. It needs the open
+items above, an independent review and the maintainer's explicit approval.

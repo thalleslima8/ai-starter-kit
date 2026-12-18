@@ -1,0 +1,116 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index fc66a4a..5a5afdf 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -57,7 +57,7 @@ Dependency direction is enforced and must not be broken:
+ 
+ ## AI tooling
+ 
+-Claude Code commands, agents, and skills no longer live in this repository — they live in https://github.com/thalleslima8/my-skills, distributed as a plugin marketplace. The starting point for a new project (a generic `.claude/settings.json` + a `CLAUDE.md` template) comes from https://github.com/thalleslima8/ai-starter-kit. This repository contributes only code (`packages/`) and the scaffold (`template-backend/`).
++Claude Code commands, agents, and skills no longer live in this repository — they live in https://github.com/thalleslima8/my-skills, distributed as a plugin marketplace. The starting point for a new project (a generic `.claude/settings.json`, `AGENTS.md`, a `CLAUDE.md` template) comes from https://github.com/thalleslima8/ai-starter-kit. This repository contributes only code (`packages/`) and the scaffold (`template-backend/`).
+ 
+ ## Task management: epics in `docs/`
+ 
+diff --git a/README.md b/README.md
+index be511bc..bc5f633 100644
+--- a/README.md
++++ b/README.md
+@@ -7,7 +7,7 @@ Reusable base for accelerating the creation of SaaS backends in .NET/Azure Funct
+ 
+ Claude Code commands, agents, and skills do **not** live here — they come from
+ [thalleslima8/my-skills](https://github.com/thalleslima8/my-skills) (plugin marketplace), and the
+-starting-point `.claude/settings.json` + `CLAUDE.md` for a new project come from
++starting-point `.claude/settings.json`, `AGENTS.md`, `CLAUDE.md` and `docs/standards/` for a new project come from
+ [thalleslima8/ai-starter-kit](https://github.com/thalleslima8/ai-starter-kit).
+ 
+ ## Repository structure
+@@ -137,16 +137,39 @@ dotnet tool install dotnet-ef     # pins the version used by the team
+ 
+ Commands, agents, and skills are **not** part of `template-backend/`. The starting point for
+ any new project is [thalleslima8/ai-starter-kit](https://github.com/thalleslima8/ai-starter-kit):
+-a generic `.claude/settings.json` (which references the `my-skills` marketplace) plus a
+-`CLAUDE.md` template. Copy both into the product, next to what you copied in step 1:
++
++| Path | Content |
++|---|---|
++| `.claude/settings.json` | references the `my-skills` marketplace |
++| `AGENTS.md` | the project instructions (fill this one in) |
++| `CLAUDE.md` | the Claude Code layer; it imports `AGENTS.md` |
++| `docs/standards/` | the mandatory code standards |
++| `docs/ai-dev-v2.md` | the optional v2 workflows guide |
++
++Copy them into the product, next to what you copied in step 1. The block copies nothing when
++one of these paths already exists, so it never overwrites your files or nests a directory:
+ 
+ ```bash
+ git clone https://github.com/thalleslima8/ai-starter-kit.git ../ai-starter-kit
+-cp -r ../ai-starter-kit/.claude .
+-cp ../ai-starter-kit/CLAUDE.md .
++KIT=../ai-starter-kit
++conflict=
++[ -f "$KIT/AGENTS.md" ] || { echo "No AGENTS.md in $KIT: update that clone"; conflict=yes; }
++for path in AGENTS.md CLAUDE.md .claude/settings.json docs/standards docs/ai-dev-v2.md; do
++  if [ -e "$path" ] || [ -L "$path" ]; then echo "Already exists: $path"; conflict=yes; fi
++done
++if [ -n "$conflict" ]; then
++  echo "Nothing was copied. Merge by hand."
++else
++  mkdir -p .claude docs
++  cp "$KIT/.claude/settings.json" .claude/settings.json
++  cp "$KIT/AGENTS.md" "$KIT/CLAUDE.md" .
++  cp -r "$KIT/docs/standards" docs/standards
++  cp "$KIT/docs/ai-dev-v2.md" docs/ai-dev-v2.md
++fi
+ ```
+ 
+-The kit's `CLAUDE.md` is deliberately stack-agnostic. Open it and:
++Keep `CLAUDE.md` as it is: the line `@AGENTS.md` loads the instructions. The kit's `AGENTS.md`
++is deliberately stack-agnostic. Open it and:
+ 
+ - fill in every `{preencher}` placeholder (project purpose, code conventions);
+ - in the last section ("Stack e camadas específicas do projeto"), paste the limaj-framework
+diff --git a/bootstrap/allowlist.md b/bootstrap/allowlist.md
+index a19d8ec..04e056b 100644
+--- a/bootstrap/allowlist.md
++++ b/bootstrap/allowlist.md
+@@ -12,7 +12,7 @@
+ > original bootstrap copied the legacy `.claude/commands/*.md` files here; they have since
+ > been generalized and moved to
+ > [thalleslima8/my-skills](https://github.com/thalleslima8/my-skills) (`workflow` plugin),
+-> and the generic `.claude/settings.json` + `CLAUDE.md` starting point lives in
++> and the generic `.claude/settings.json`, `AGENTS.md` and `CLAUDE.md` starting point lives in
+ > [thalleslima8/ai-starter-kit](https://github.com/thalleslima8/ai-starter-kit). Do not
+ > re-import them here — port improvements to `my-skills` instead.
+ 
+diff --git a/docs/template-usage.md b/docs/template-usage.md
+index 8340f8d..9816931 100644
+--- a/docs/template-usage.md
++++ b/docs/template-usage.md
+@@ -8,7 +8,7 @@ a new SaaS product (see the full step-by-step in the [root README](../README.md)
+ The slash commands are **not** shipped in this repository or in `template-backend/`. They
+ come from the `workflow` plugin in [thalleslima8/my-skills](https://github.com/thalleslima8/my-skills),
+ installed in each product via `/plugin install workflow@my-skills` (the starting-point
+-`.claude/settings.json` + `CLAUDE.md` come from
++`.claude/settings.json`, `AGENTS.md`, `CLAUDE.md` and `docs/standards/` come from
+ [thalleslima8/ai-starter-kit](https://github.com/thalleslima8/ai-starter-kit)). The plugin
+ provides 6 commands, each with an exclusive, non-overlapping responsibility:
+ 
+@@ -65,4 +65,4 @@ see `bootstrap/allowlist.md` for what was imported from the legacy source reposi
+ - `template-backend/src/` and `template-backend/test/` are still empty (`.gitkeep` only) — see
+   the honesty note in the [root README](../README.md#starting-a-new-saas-from-this-scaffold-step-by-step).
+ - Testing conventions (xUnit/Moq/AutoFixture) are up to each product's `/arquiteto`,
+-  documented in the product's `CLAUDE.md` once the stack is defined.
++  documented in the product's `AGENTS.md` once the stack is defined.
+diff --git a/template-backend/docs/README.md b/template-backend/docs/README.md
+index b796885..6f77faa 100644
+--- a/template-backend/docs/README.md
++++ b/template-backend/docs/README.md
+@@ -24,7 +24,7 @@ implemented by `/spike`.
+ **Folder flow:** `backlog/` (formalized, implementation not started) → `in-progress/`
+ (implementation in progress) → `done/` (implemented phases).
+ 
+-**Mandatory conventions** (mirrored from the product's `CLAUDE.md` — keep both in sync):
++**Mandatory conventions** (mirrored from the product's `AGENTS.md` — keep both in sync):
+ - `- [ ]` = pending; `- [x]` = done
+ - Mark `[x]` when a step is completed **before** the commit
+ - Update `Última revisão: YYYY-MM-DD` whenever the file changes

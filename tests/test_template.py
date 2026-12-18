@@ -1,4 +1,5 @@
 """Kit-only checks: copy method, local links and instruction preservation."""
+import json
 import re
 import shutil
 import subprocess
@@ -7,11 +8,12 @@ import unittest
 from pathlib import Path
 
 import acceptance_release as acceptance
+import interactive_b1 as b1
 import migration_fixtures as fixtures
+import procedures
 
 ROOT = Path(__file__).resolve().parents[1]
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
-KIT_COPY = re.compile(r"/tmp/ai-base/([^\s]+)")
 # Baseline lines replaced by the strict MUST policy (DA-003, DA-004).
 REPLACED = {
     "> A **única** exceção é uma instrução **explícita do usuário** para desviar de",
@@ -36,31 +38,9 @@ def broken_links(root):
     return broken
 
 
-def documented_copies():
-    """Sources that the limaj copy method in README.md takes from the kit."""
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    block = readme.split("### Projeto novo usando limaj-framework")[1].split("```")[1]
-    commands = [line for line in block.splitlines() if line.startswith(("cp ", "mkdir "))]
-    return [path for line in commands for path in KIT_COPY.findall(line)]
-
-
 class TemplateTest(unittest.TestCase):
     def test_kit_links_resolve(self):
         self.assertEqual(broken_links(ROOT), [])
-
-    def test_documented_copy_method_leaves_no_broken_link(self):
-        copies = documented_copies()
-        self.assertIn("AGENTS.md", copies)
-        with tempfile.TemporaryDirectory() as temp:
-            project = Path(temp)
-            for relative in copies:
-                source, target = ROOT / relative, project / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                if source.is_dir():
-                    shutil.copytree(source, target)
-                else:
-                    shutil.copy(source, target)
-            self.assertEqual(broken_links(project), [])
 
     def test_claude_layer_imports_agents(self):
         lines = (ROOT / "CLAUDE.md").read_text(encoding="utf-8").splitlines()
@@ -139,6 +119,116 @@ class TemplateTest(unittest.TestCase):
         self.assertNotIn("(draft)", readme)
         workflow = (ROOT / ".github/workflows/template-checks.yml").read_text(encoding="utf-8")
         self.assertIn("my-skills@" + acceptance.PINS[acceptance.STABLE]["commit"], workflow)
+
+
+class CopyProcedureTest(unittest.TestCase):
+    """Run the copy block of README.md in bash, as a person does."""
+
+    TARGETS = ("AGENTS.md", "CLAUDE.md", ".claude/settings.json",
+               "docs/standards/README.md", "docs/ai-dev-v2.md")
+    NOTHING = {"added": [], "removed": [], "modified": []}
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.kit = procedures.kit_copy(ROOT, Path(temp.name, "kit"))
+        self.project = Path(temp.name, "product")
+        for name in ("docs/README.md", "docs/epics/backlog/.gitkeep",
+                     ".github/workflows/ci.yml", "src/app.cs"):
+            self.write(name, "product file\n")
+
+    def write(self, name, text):
+        path = self.project / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def copy_kit(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        block = procedures.bash_blocks(readme, "### Projeto novo usando limaj-framework")[1]
+        return procedures.run_block(block, self.project, {"/tmp/ai-base": self.kit.as_posix()})
+
+    def assert_no_nesting(self):
+        for name in (".claude/.claude", "docs/standards/standards", "docs/docs"):
+            self.assertFalse((self.project / name).exists(), name)
+
+    def test_copy_adds_only_kit_files_and_imports_resolve(self):
+        before = fixtures.snapshot(self.project)
+        self.copy_kit()
+        changed = fixtures.changes(before, self.project)
+        self.assertEqual((changed["modified"], changed["removed"]), ([], []))
+        for name in self.TARGETS:
+            self.assertEqual((self.project / name).read_bytes(), (self.kit / name).read_bytes(), name)
+        self.assertEqual(procedures.broken_imports(self.project), [])
+        self.assertEqual(broken_links(self.project), [])
+        self.assertFalse((self.project / ".github/workflows/template-checks.yml").exists())
+        self.assert_no_nesting()
+
+    def test_an_existing_target_stops_the_whole_copy(self):
+        for name in ("AGENTS.md", "CLAUDE.md", ".claude/settings.json",
+                     "docs/standards/general.md", "docs/ai-dev-v2.md"):
+            with self.subTest(existing=name):
+                self.write(name, "project-owned\n")
+                before = fixtures.snapshot(self.project)
+                self.assertIn("Nothing was copied", self.copy_kit())
+                self.assertEqual(fixtures.changes(before, self.project), self.NOTHING)
+                (self.project / name).unlink()
+                if name == "docs/standards/general.md":
+                    (self.project / "docs/standards").rmdir()
+
+    def test_existing_claude_directory_is_merged_not_nested(self):
+        self.write(".claude/commands/spike.md", "local command\n")
+        before = fixtures.snapshot(self.project)
+        self.copy_kit()
+        changed = fixtures.changes(before, self.project)
+        self.assertEqual((changed["modified"], changed["removed"]), ([], []))
+        self.assertTrue((self.project / ".claude/settings.json").is_file())
+        self.assert_no_nesting()
+
+    def test_a_second_run_changes_nothing(self):
+        self.copy_kit()
+        before = fixtures.snapshot(self.project)
+        self.copy_kit()
+        self.assertEqual(fixtures.changes(before, self.project), self.NOTHING)
+        self.assert_no_nesting()
+
+    def test_broken_import_is_detected(self):
+        self.copy_kit()
+        (self.project / "AGENTS.md").unlink()
+        self.assertEqual(procedures.broken_imports(self.project), ["AGENTS.md"])
+
+
+class InteractiveValidationTest(unittest.TestCase):
+    """SIMULATED migration: it checks the verifier, not the skill."""
+
+    def simulate(self, work, layout):
+        project = work / layout
+        target = b1.TARGET[layout]
+        backup = project / ".claude.bak-2026-01-01"
+        for name in (target, ".claude/settings.json", ".claude/commands/spike.md"):
+            copy = backup / name
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(project / name, copy)
+        with (project / target).open("a", encoding="utf-8", newline="\n") as stream:
+            stream.write("\n### Testes\n\n" + b1.RULE + "\n")
+        settings = project / ".claude/settings.json"
+        merged = json.loads(settings.read_text(encoding="utf-8"))
+        merged["enabledPlugins"] = {"workflow@my-skills": True}
+        merged["extraKnownMarketplaces"] = b1.MARKETPLACE
+        settings.write_text(json.dumps(merged), encoding="utf-8")
+        (project / ".claude/commands/spike.md").unlink()
+        return project
+
+    def test_verifier_accepts_a_complete_migration_and_rejects_damage(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
+            work = Path(temp)
+            b1.prepare(work, allow_temporary=True)
+            for layout in fixtures.SUPPORTED:
+                with self.subTest(layout=layout):
+                    self.assertNotEqual(b1.verify(work, layout), [])
+                    project = self.simulate(work, layout)
+                    self.assertEqual(b1.verify(work, layout), [])
+                    (project / "README.md").write_text("changed", encoding="utf-8")
+                    self.assertIn("unrelated files are unchanged", b1.verify(work, layout))
 
 
 class MigrationFixtureTest(unittest.TestCase):

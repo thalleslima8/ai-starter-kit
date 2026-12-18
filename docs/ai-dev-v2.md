@@ -139,12 +139,23 @@ ai-dev migrate --version 2.0.0 --source https://github.com/thalleslima8/my-skill
 `ai-dev` refuses to overwrite a file that it does not manage, and a managed file
 that you edited.
 
-**Order, for a project that has `CLAUDE.md` and no `AGENTS.md`.** Run
-`migrate-legacy-claude` first. `ai-dev migrate` creates a short `AGENTS.md` that
-`CLAUDE.md` does not import, and `ai-dev rollback` keeps it. The skill then
-stops, because the layout is ambiguous. If this happens, delete the new
-`AGENTS.md`, or move your rules into it and add the line `@AGENTS.md` to
-`CLAUDE.md`.
+**Safe order.**
+
+1. Commit your work.
+2. Run `migrate-legacy-claude`, if you want it. Review the result and commit it.
+3. Run `ai-dev migrate` with `--dry-run`, then without it.
+4. If the project has `CLAUDE.md` and had no `AGENTS.md`, step 3 created one
+   that `CLAUDE.md` does not import. Read it. Then add the line `@AGENTS.md`, on
+   its own and not indented, to `CLAUDE.md`. Your rules stay in `CLAUDE.md`.
+5. Copy the executable commands into `.ai-dev/config.json`, run `ai-dev upgrade`
+   and `ai-dev check`, and commit.
+
+If you ran `ai-dev migrate` before the skill, do step 4 first: without the
+import, the skill stops because the layout is ambiguous. `ai-dev rollback` keeps
+the `AGENTS.md` that it created.
+
+Do not delete or overwrite an `AGENTS.md` without reading it. A file that
+existed before belongs to your project: keep its instructions and merge by hand.
 
 The skill accepts two layouts: `CLAUDE.md` alone, or `CLAUDE.md` with the line
 `@AGENTS.md` plus `AGENTS.md`. For every other layout it stops and asks. It
