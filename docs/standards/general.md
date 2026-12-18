@@ -229,7 +229,7 @@ _Por quê:_ onboarding é o primeiro teste da qualidade do projeto.
 ## 10. Controle de versão e revisão
 
 **GEN-090 — DEVE: commits pequenos e atômicos** seguindo Conventional Commits
-(ver `CLAUDE.md`). Um commit = uma mudança lógica que compila e passa nos
+(ver `AGENTS.md`). Um commit = uma mudança lógica que compila e passa nos
 testes.
 _Por quê:_ facilita revisão, `bisect` e reversão.
 
